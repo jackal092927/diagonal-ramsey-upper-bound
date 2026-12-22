@@ -124,7 +124,7 @@ Both results are machine-checked, but by two separate Lean developments that res
 The proof of \Cref{thm:upper}, from the simple-graph definition of $\Ram(k,k)$ to the combined theorem \texttt{Tuned.final\_bound}, is verified end-to-end in Lean~4.35.0 across all $4{,}749$ upstream \texttt{RamseyLean} modules of the Swarm Math development~\cite{sukhatankar2026subthree}, the $46$ modules of Grenfell's revision~3~\cite{grenfell2026pooling}, and $20$ certificate modules, with zero \texttt{sorry}. Besides the three standard Lean axioms \code{propext}, \code{Classical.choice} and \code{Quot.sound}, the declaration depends on eight \texttt{native\_decide} evaluations, four from Grenfell's revision~3 and four that check our certificate; for these, Lean's compiled evaluation path is trusted as well. The proof also depends on these two upstream Lean developments, neither of which has been refereed, and we do not claim independent human peer review of the analytic lemmas imported from them. Independent standard-library Python checkers re-audit the finite certificate in exact rational arithmetic. \Cref{sec:upper-lean} describes the formalization and the audits, and \Cref{sec:upper-scope} states the trust boundary.
 
 \paragraph{Lower bound.}
-The library \code{Round2} formalizes the complete argument for \Cref{thm:lower-fixed,thm:lower-family} and Corollary~\ref{cor:lower-liminf} in Lean~4.29.1 with Mathlib~\cite{mathlib2020}, from the definition of $\Ram(k,k)$ through simple graphs to the final inequalities. The formal statement uses the least $n$ such that every \code{SimpleGraph (Fin n)} has a $k$-clique or an independent $k$-set. The library builds without warnings, its kernel replays pass, and its declarations depend only on \code{propext}, \code{Classical.choice} and \code{Quot.sound}, with no \texttt{sorry}, no added axiom and no \texttt{native\_decide}. \Cref{sec:lower-lean} lists the Lean declaration for each statement.
+The library \code{Round2} formalizes the complete argument for \Cref{thm:lower-fixed,thm:lower-family} and Corollary~\ref{cor:lower-liminf} in Lean~4.35.0 with Mathlib~\cite{mathlib2020}, the versions used in Part~I, from the definition of $\Ram(k,k)$ through simple graphs to the final inequalities. The formal statement uses the least $n$ such that every \code{SimpleGraph (Fin n)} has a $k$-clique or an independent $k$-set. The library compiles, independent kernel replays pass, and its declarations depend only on \code{propext}, \code{Classical.choice} and \code{Quot.sound}, with no \texttt{sorry}, no added axiom and no \texttt{native\_decide}. \Cref{sec:lower-lean} lists the Lean declaration for each statement.
 
 \subsection{Organization}
 
@@ -799,7 +799,7 @@ All choices precede $k\to\infty$. In particular $H$ still grows only as $O((\log
 
 \section{Lean formalization of the lower bound}\label{sec:lower-lean}
 
-The library \code{Round2} has 126 modules and about 12{,}600 lines. It uses Lean~4.29.1~\cite{demoura2021lean4} (commit \code{f72c35b3}) and Mathlib~\cite{mathlib2020} at tag \code{v4.29.1} (commit \code{5e932f97}). \code{Round2.Forces k n} says that every \code{SimpleGraph (Fin n)} has a $k$-clique or an independent $k$-set, \code{Round2.R k} is the least such $n$, and \code{Round2.R\_least} proves that it is the least. The main declarations are:
+The library \code{Round2} has 126 modules and about 12{,}600 lines. Its first release (repository commit \code{91eeeb1}) used Lean~4.29.1~\cite{demoura2021lean4} (commit \code{f72c35b3}) and Mathlib~\cite{mathlib2020} at tag \code{v4.29.1} (commit \code{5e932f97}). The current version (repository commit \code{ab91931}) ports it to Lean~4.35.0 and Mathlib commit \code{56a00585}, the versions of Part~I, and to Lean's module system. The port renames a few Mathlib lemmas and repairs a few tactic steps; no statement changes. \code{Round2.Forces k n} says that every \code{SimpleGraph (Fin n)} has a $k$-clique or an independent $k$-set, \code{Round2.R k} is the least such $n$, and \code{Round2.R\_least} proves that it is the least. The main declarations are:
 
 \begin{center}
 \begin{tabular}{@{}ll@{}}
@@ -816,7 +816,9 @@ Declaration & Statement \\
 \end{tabular}
 \end{center}
 
-A separate file, \code{CheckTargets.lean}, restates thirteen of these conclusions in expanded form and checks each against the library. An audit visited all 2{,}339 project declarations and the 45{,}717 constants they reach. Only \code{propext}, \code{Classical.choice} and \code{Quot.sound} occur. There is no \code{sorry}, no added axiom and no \code{native\_decide}. The library was compiled from source on macOS arm64, and \code{leanchecker} replayed it in the kernel twice, once module by module and once from an empty environment. The repository's \code{PROOF\_MAP.md} maps the steps of Section~\ref{sec:lower-proof} to Lean files.
+For the first release, a separate file, \code{CheckTargets.lean}, restated thirteen of these conclusions in expanded form and checked each against the library. An audit visited all 2{,}339 project declarations and the 45{,}717 constants they reach. Only \code{propext}, \code{Classical.choice} and \code{Quot.sound} occur. There is no \code{sorry}, no added axiom and no \code{native\_decide}. The library was compiled from source on macOS arm64, and \code{leanchecker} replayed it in the kernel twice, once module by module and once from an empty environment.
+
+The current version adds a short file, \code{Challenge.lean}, that states nine conclusions using Mathlib definitions only: the definition of $\Ram(k,k)$ as a least element, the existence, uniqueness and location of~$\xi$, the equivalence of $F(x)<0$ with $x<\xi$ for $x>0$, the fixed bound and the family in both the graph form and the $\Ram(k,k)$ form, and the liminf bound. The tool Comparator (\url{https://github.com/leanprover/comparator}) checked that \code{Solution.lean} proves exactly these statements, using only the three axioms above, and the independent kernels nanoda and con-ron replayed the whole development. These checks ran in the mechanical preflight of the Palomar Registry. The repository's \code{PROOF\_MAP.md} maps the steps of Section~\ref{sec:lower-proof} to Lean files.
 
 \section*{Code and data availability}
 
@@ -827,7 +829,7 @@ The code and data for the two parts are in two public repositories, pinned here 
 Upper bound (Part~I) & \url{https://github.com/jackal092927/diagonal-ramsey-upper-bound} \\
  & commit \code{6fa39aeb631669a65641da598b35d0e92e7377bf} \\[3pt]
 Lower bound (Part~II) & \url{https://github.com/jackal092927/diagonal-ramsey-lower-bound} \\
- & commit \code{91eeeb101b6b82967157bcff8e87a8c022c212d3} \\
+ & commit \code{ab919317c3cd78f65b2d0a067dad30f8d678c4fa} \\
 \end{tabular}
 \end{center}
 
@@ -836,7 +838,7 @@ The certificate, its exact verifiers and search replay, the generator, this proj
 The logs of the first build are in \code{audit/first-build}.
 
 \paragraph{Lower bound.}
-The Lean library, the statement checks, the dependency audit and the build logs are available in the lower-bound repository.
+The Lean library, the Challenge and Solution files, the statement checks and the dependency audit are available in the lower-bound repository, together with the build logs of the first release (commit \code{91eeeb101b6b82967157bcff8e87a8c022c212d3}).
 
 \section*{AI disclosure}
 We used ChatGPT, Codex and Claude as auxiliary tools for literature search, brainstorming, developing and checking the lower-bound argument, the certificate search for the upper bound, writing the Lean formalization, the Lean generators and the verification scripts, running the builds, and drafting and editing, including combining the two results into this paper. The author directed the work and determined the research direction, evaluated and revised all AI-assisted material, and takes full responsibility for the correctness, originality and final content of the paper, including every proof and reference.
