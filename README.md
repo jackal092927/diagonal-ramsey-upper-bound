@@ -1,6 +1,6 @@
 # A diagonal Ramsey bound below 2.9818637, checked in Lean
 
-Cheng Xin · December 2026 · [Paper (PDF)](paper/main.pdf)
+Cheng Xin · December 2026 · [Paper (PDF)](paper/main.pdf), which also proves the [lower bound](https://github.com/jackal092927/diagonal-ramsey-lower-bound)
 
 Let $R(k,k)$ be the least $m$ such that every simple graph on $m$ vertices has a clique or an independent set of size $k$. The Lean declaration `Tuned.final_bound` in [lean/FinalBound.lean](lean/FinalBound.lean) proves
 

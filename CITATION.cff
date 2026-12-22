@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: If you use this proof or certificate, please cite the paper.
-title: "Sharpening the Pooled-Price Diagonal Ramsey Upper Bound to 2.9818637^k with End-to-End Verification in Lean 4"
+title: "Diagonal Ramsey numbers: an upper bound below 2.9818637^k and a constant-term improvement of the lower bound, both verified in Lean 4"
 type: software
 authors:
   - family-names: Xin
@@ -19,7 +19,7 @@ keywords:
   - computer-assisted proof
 preferred-citation:
   type: article
-  title: "Sharpening the Pooled-Price Diagonal Ramsey Upper Bound to 2.9818637^k with End-to-End Verification in Lean 4"
+  title: "Diagonal Ramsey numbers: an upper bound below 2.9818637^k and a constant-term improvement of the lower bound, both verified in Lean 4"
   authors:
     - family-names: Xin
       given-names: Cheng

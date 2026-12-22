@@ -13,10 +13,14 @@
 \usepackage{upquote}
 \usepackage{fancyvrb}
 \usepackage{xcolor}
+\usepackage{flafter} % floats never precede their source position (keeps tables below the part headings)
+% Keep spaces inside \code{...}, e.g. "SimpleGraph (Fin n)", and allow breaks there.
+\PassOptionsToPackage{obeyspaces,spaces}{url}
 \usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
 \usepackage[nameinlink,noabbrev]{cleveref}
 \newcommand{\code}[1]{\nolinkurl{#1}}
 
+\numberwithin{equation}{section}
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{proposition}[theorem]{Proposition}
@@ -31,34 +35,53 @@
 \newcommand{\Ram}{R}
 \newcommand{\bill}{\operatorname{bill}}
 
-\title{\textbf{Sharpening the Pooled-Price Diagonal Ramsey Upper Bound to $2.9818637^k$ with End-to-End Verification in Lean~4}}
+\hypersetup{
+  pdftitle={Diagonal Ramsey numbers: an upper bound below 2.9818637\textasciicircum k and a constant-term improvement of the lower bound, both verified in Lean 4},
+  pdfauthor={Cheng Xin}}
+
+\title{Diagonal Ramsey numbers: an upper bound below $2.9818637^k$\\ and a constant-term improvement of the lower bound,\\ both verified in Lean~4}
 \author{Cheng Xin}
-\date{December 21, 2026}
+\date{December 22, 2026}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Let $\Ram(k,\ell)$ denote the least positive integer $m$ such that every red--blue edge-coloring of the complete graph $K_m$ contains a red $K_k$ or a blue $K_\ell$. Building on the sub-3 descent formalization of Sukhatankar and Swarm Math ($\Ram(k,k) < 2.9921^k$) and Grenfell's pooled-price schedule ($\limsup_{k\to\infty}\Ram(k,k)^{1/k} \le \exp(1.092746) < 2.982453$), we construct a sequence of four refined piecewise-linear profiles and finite rational certificates that keep the upstream offer table and analytic admissibility theorems strictly untouched. Our strongest certificate, \texttt{tuned864}, refines the uniform mesh to denominator $D = 979{,}200$, re-optimizes the single-column early schedule and two-dimensional degree-strip rectangle covers over $1{,}470$ upstream offers, and advances the descent onset from $x = 1/100$ to $x = 1/102$ while retaining the global concavity tangent of binary entropy at $1/100$. We prove
-\[
-  \limsup_{k\to\infty} \Ram(k,k)^{1/k}
-  \;\le\; \exp(1.092548494432196)
-  \;<\; 2.9818636603802120,
-\]
-and hence $10^{16k}\Ram(k,k) < 29818636603802120^k$ for all sufficiently large $k$. The entire proof from the simple-graph definition of $\Ram(k,k)$ to the final combined theorem \texttt{Tuned.final\_bound} is verified end-to-end in Lean~4.35.0 across all $4{,}749$ upstream \texttt{RamseyLean} modules, $46$ Grenfell v3 modules, and $20$ certificate modules with zero \texttt{sorry}, leaving only the three standard Lean axioms and eight explicitly audited \texttt{native\_decide} evaluations. Independent standard-library Python checkers additionally audit all $36{,}460{,}344$ expanded uniform-grid corner inequalities (minimum normalized margin $> 2.9078 \times 10^{-12}$) and a hull-bypassing scan over all $341{,}979$ adaptive knots. No effective finite-$k$ threshold $N$ and no global optimality over the offer family are claimed.
+Let $R(k,k)$ be the least $m$ such that every graph on $m$ vertices contains a clique or an independent set of size $k$. We prove a new upper bound and a new lower bound on $R(k,k)$, both formalized in Lean~4. Building on the sub-3 descent formalization of Sukhatankar and Swarm Math and on Grenfell's pooled-price schedule, which gives $\limsup_{k\to\infty}R(k,k)^{1/k}\le\exp(1.092746)<2.982453$, and keeping their offer table and analytic admissibility theorems untouched, we refine the uniform mesh of the piecewise-linear profile to denominator $979{,}200$ and advance the descent onset from $x=1/100$ to $x=1/102$. This proves $\limsup_{k\to\infty}R(k,k)^{1/k}\le\exp(1.092548494432196)<2.9818636603802120$. Gu recently adapted the Kozik--Shabanov recoloring method to show $R(k,k)>\frac{\sqrt2}{e}2^{k/2}(k+\frac12\log k+\frac12\log(2\pi)-3-\varepsilon)$ for every fixed $\varepsilon>0$ and large $k$. With a stopping rule that counts repeated random labels on the links of a recoloring tree, and by replacing whole branches with single cliques, we prove $R(k,k)>\frac{\sqrt2}{e}2^{k/2}(k+\frac12\log k+\frac12\log(2\pi)-2+\log\frac{17}{40})$ for all large $k$, and $\liminf_{k\to\infty}(eR(k,k)/(\sqrt2\,2^{k/2})-k-\frac12\log k)\ge\frac12\log(2\pi)-2+\log\xi$ with $\xi=0.42661715923688\ldots$, a gain of $1+\log\xi=0.14813\ldots$ over Gu's constant. The two proofs rest on different trust bases. The upper-bound theorem \texttt{Tuned.final\_bound} depends on the three standard Lean axioms, on eight \texttt{native\_decide} evaluations (four upstream, four for our certificate) and on upstream Lean developments that have not been refereed; independent exact-arithmetic checks re-audit the certificate. The lower-bound formalization depends only on the three standard axioms and uses no \texttt{native\_decide}. No effective threshold in $k$ is claimed for the upper bound.
 \end{abstract}
 
 \section{Introduction}
 \label{sec:intro}
 
-For positive integers $k,\ell$, the two-color Ramsey number $\Ram(k,\ell)$ is the smallest integer $m$ such that every simple graph on $m$ vertices contains either a clique of order $k$ or an independent set of order $\ell$. In 1935, Erd\H{o}s and Szekeres~\cite{erdos1935combinatorial} established the classical binomial upper bound $\Ram(k,\ell) \le \binom{k+\ell-2}{k-1}$, giving $\limsup_{k\to\infty}\Ram(k,k)^{1/k} \le 4$. Erd\H{o}s's probabilistic method~\cite{erdos1947remarks} and Spencer's local-lemma refinement~\cite{spencer1975ramsey} establish the exponential lower bound $\liminf_{k\to\infty}\Ram(k,k)^{1/k} \ge \sqrt{2}$.
+For positive integers $k,\ell$, the two-color Ramsey number $\Ram(k,\ell)$ is the smallest integer $m$ such that every simple graph on $m$ vertices contains either a clique of order $k$ or an independent set of order $\ell$; equivalently, every red--blue edge-coloring of the complete graph $K_m$ contains a red $K_k$ or a blue $K_\ell$. This paper proves a new upper bound and a new lower bound for the diagonal Ramsey number $\Ram(k,k)$. Both proofs are formalized in Lean~4~\cite{demoura2021lean4}. All logarithms are natural.
 
+\subsection{Upper bounds}
+
+In 1935, Erd\H{o}s and Szekeres~\cite{erdos1935combinatorial} established the classical binomial upper bound $\Ram(k,\ell) \le \binom{k+\ell-2}{k-1}$, giving $\limsup_{k\to\infty}\Ram(k,k)^{1/k} \le 4$.
 For nearly nine decades, improvements on the diagonal upper bound remained subexponential~\cite{conlon2009new,sah2023diagonal}, until Campos, Griffiths, Morris, and Sahasrabudhe~\cite{campos2026exponential} introduced the book algorithm and achieved the first exponential reduction $\Ram(k,k) \le (4 - 2^{-7})^k$. Gupta, Ndiaye, Norin, and Wei~\cite{gupta2024optimizing} refined the optimization to $3.8^{k+o(k)}$. During late 2026, a rapid wave of analytic refinements and machine-checked Lean~4 formalizations drove the asymptotic base below $3$: Lu and Wang~\cite{lu2026retained} proved $3.69507^k$, Zhao, Booth-Clibborn, and Schwahn~\cite{zhao2026improvements} formalized $3.4986238^k$, Chen, Fan, and Wang~\cite{chen2026new} reached $3.4451^k$ (with Kim and Liu~\cite{kim2026reading} independently reaching $3.546^k$), Sukhatankar and Swarm Math~\cite{sukhatankar2026subthree} broke the barrier $3$ with a Lean-checked proof of $\Ram(k,k) < 2.9921^k$, Tanaka~\cite{tanaka2026two} and Grenfell~\cite{grenfell2026row} explored simultaneous-neighborhood and row-moment bounds ($3.115^k$ and $3.105^k$), and Grenfell's third revision of the pooled-price descent~\cite{grenfell2026pooling} lowered the bound to $\exp(1.092746) < 2.982453$.
 
-In this paper we show how to extract strictly tighter diagonal Ramsey upper bounds directly from Grenfell's pinned pooled-price offer library without modifying any upstream analytic density or book-extension lemma. Our main formal theorem is the following.
+\subsection{Lower bounds}
 
-\begin{theorem}[Main theorem; Lean declaration \texttt{Tuned.final\_bound}]
-\label{thm:main}
+Erd\H{o}s~\cite{erdos1947remarks} proved $\Ram(k,k)>(1+o(1))\,k2^{k/2}/(\sqrt2\,e)$ with the probabilistic method, and Spencer~\cite{spencer1975ramsey} doubled the leading factor with the local lemma:
+\[
+\Ram(k,k)\ge\Bigl(\frac{\sqrt2}{e}+o(1)\Bigr)k\,2^{k/2}.
+\]
+Together these give the exponential lower bound $\liminf_{k\to\infty}\Ram(k,k)^{1/k} \ge \sqrt{2}$, and the exponential base $\sqrt2$ has not moved since 1947. In December 2026 Gu~\cite{gu2026bounds} adapted the recoloring method of Kozik and Shabanov~\cite{kozik2014improved} to the cliques of $K_n$ and obtained the second-order terms
+\[
+\Ram(k,k)>\frac{\sqrt2}{e}\,2^{k/2}\Bigl(k+\tfrac12\log k+\tfrac12\log(2\pi)-3-\varepsilon\Bigr)
+\]
+for every fixed $\varepsilon>0$ and all large $k$. In the normalization
+\[
+C_k=\frac{e\Ram(k,k)}{\sqrt2\,2^{k/2}}-k-\frac12\log k
+\]
+this reads $\liminf_k C_k\ge\frac12\log(2\pi)-3=-2.0810614668\ldots$.
+
+\subsection{Main results}
+
+Our first result, proved in Part~I, is the following upper bound.
+
+\begin{theorem}[Upper bound; Lean declaration \code{Tuned.final\_bound}]
+\label{thm:upper}
 Let $\Ram(k,k)$ be the least $m \in \N$ such that every simple graph $G$ on $\mathrm{Fin}\,m$ has a $k$-clique or a $k$-independent set. Then
 \begin{equation}
 \label{eq:main-limsup}
@@ -73,9 +96,48 @@ In particular, there exists $N \in \N$ such that for every $k \ge N$,
 \end{equation}
 \end{theorem}
 
+Our second result, proved in Part~II, raises the additive constant in Gu's lower bound.
+
+\begin{theorem}[Lower bound]\label{thm:lower-fixed}
+For all sufficiently large $k$,
+\[
+\Ram(k,k)>\frac{\sqrt2}{e}\,2^{k/2}\Bigl(k+\tfrac12\log k+\tfrac12\log(2\pi)-2+\log\tfrac{17}{40}\Bigr).
+\]
+\end{theorem}
+
+\begin{theorem}[Family version]\label{thm:lower-family}
+Let $C_1(x)=\int_0^1e^{-xt}\,dt$, $B(x)=\int_0^1C_1(xt)\,dt$ and $F(x)=\log x+xB(x)+(1-x)C_1(x)$. Then $F$ has a unique zero $\xi$ in $(0,1)$, with $0.42661715923688<\xi<0.42661715923689$, and for every fixed $x\in(0,\xi)$ the inequality of Theorem~\ref{thm:lower-fixed} holds with $\log x$ in place of $\log\frac{17}{40}$ for all large $k$.
+\end{theorem}
+
+\begin{corollary}\label{cor:lower-liminf}
+$\liminf_{k\to\infty}C_k\ge\frac12\log(2\pi)-2+\log\xi=-1.93292972\ldots$. This exceeds Gu's constant by $1+\log\xi\in(0.14813174949,\,0.14813174950)$.
+\end{corollary}
+
+Theorems~\ref{thm:lower-fixed} and~\ref{thm:lower-family} also give, for all large $k$, an explicit graph on $\lfloor N\rfloor$ vertices with no clique and no independent set of size $k$, where $N$ is the right-hand side. The improvement is in the additive constant only. Step~10 of Section~\ref{sec:lower-proof} explains how far the present sufficient conditions can go: raising the coefficient of $\log k$ would need $\lambda=\binom{n-2}{k-2}2^{1-\binom k2}$ to grow with $k$.
+
+\subsection{Verification and trust bases}
+\label{sec:intro-verification}
+
+Both results are machine-checked, but by two separate Lean developments that rest on different trust bases.
+
+\paragraph{Upper bound.}
+The proof of \Cref{thm:upper}, from the simple-graph definition of $\Ram(k,k)$ to the combined theorem \texttt{Tuned.final\_bound}, is verified end-to-end in Lean~4.35.0 across all $4{,}749$ upstream \texttt{RamseyLean} modules of the Swarm Math development~\cite{sukhatankar2026subthree}, the $46$ modules of Grenfell's revision~3~\cite{grenfell2026pooling}, and $20$ certificate modules, with zero \texttt{sorry}. Besides the three standard Lean axioms \code{propext}, \code{Classical.choice} and \code{Quot.sound}, the declaration depends on eight \texttt{native\_decide} evaluations, four from Grenfell's revision~3 and four that check our certificate; for these, Lean's compiled evaluation path is trusted as well. The proof also depends on these two upstream Lean developments, neither of which has been refereed, and we do not claim independent human peer review of the analytic lemmas imported from them. Independent standard-library Python checkers re-audit the finite certificate in exact rational arithmetic. \Cref{sec:upper-lean} describes the formalization and the audits, and \Cref{sec:upper-scope} states the trust boundary.
+
+\paragraph{Lower bound.}
+The library \code{Round2} formalizes the complete argument for \Cref{thm:lower-fixed,thm:lower-family} and Corollary~\ref{cor:lower-liminf} in Lean~4.29.1 with Mathlib~\cite{mathlib2020}, from the definition of $\Ram(k,k)$ through simple graphs to the final inequalities. The formal statement uses the least $n$ such that every \code{SimpleGraph (Fin n)} has a $k$-clique or an independent $k$-set. The library builds without warnings, its kernel replays pass, and its declarations depend only on \code{propext}, \code{Classical.choice} and \code{Quot.sound}, with no \texttt{sorry}, no added axiom and no \texttt{native\_decide}. \Cref{sec:lower-lean} lists the Lean declaration for each statement.
+
+\subsection{Organization}
+
+Part~I (\Cref{sec:upper-overview,sec:upper-proof,sec:upper-lean,sec:upper-scope}) proves \Cref{thm:upper}. \Cref{sec:upper-overview} explains why retuning the profile works, \Cref{sec:upper-proof} connects the finite integer certificate to the asymptotic bound, \Cref{sec:upper-lean} describes the Lean formalization and the independent audits, and \Cref{sec:upper-scope} states the scope and the trust boundary. Part~II (\Cref{sec:lower-proof,sec:lower-lean}) proves \Cref{thm:lower-fixed,thm:lower-family} and Corollary~\ref{cor:lower-liminf}: \Cref{sec:lower-proof} gives the proof and \Cref{sec:lower-lean} the Lean formalization. The paper ends with code and data availability and an AI disclosure. Notation is local to each part. In particular, symbols such as $F$, $G$, $H$, $D$, $M$, $T$ and $W$ have different meanings in Parts~I and~II, and in Part~II the letter $R$ without arguments denotes a fixed integer, while $\Ram(k,k)$ is always the Ramsey number.
+
+\part{The upper bound}
+\label{part:upper}
+
+This part proves \Cref{thm:upper}. We show how to extract strictly tighter diagonal Ramsey upper bounds directly from Grenfell's pinned pooled-price offer library~\cite{grenfell2026pooling} without modifying any upstream analytic density or book-extension lemma.
+
 \Cref{tab:comparison} places our four Lean-verified variants (\texttt{ref}, \texttt{best}, \texttt{tuned865}, and \texttt{tuned864}) in context alongside the historical progression. Every variant compiles cleanly against the full upstream \texttt{RamseyLean} dependency closure in Lean~4.35.0 with no unproved price assumption and no \texttt{sorry}.
 
-\begin{table}[t]
+\begin{table}[htb]
 \centering
 \caption{Selected diagonal Ramsey upper bounds $C = \limsup_{k\to\infty} \Ram(k,k)^{1/k}$ and our four Lean~4.35.0-verified variants. Our variants keep Grenfell v3's upstream offer pool ($1{,}923$ offers) and analytic admissibility lemmas completely unchanged.}
 \label{tab:comparison}
@@ -103,15 +165,15 @@ Grenfell v3~\cite{grenfell2026pooling} & Dec 19, 2026 & $1.092746$ & $2.982453$ 
 \end{table}
 
 \paragraph{Contributions.}
-Our contribution is threefold:
+The contribution of this part is threefold:
 \begin{enumerate}[leftmargin=*,itemsep=2pt]
   \item \emph{Intercept-decoupled profile optimization.} We show how a finer symmetric piecewise-linear profile $F$ can recompute exact rational upper-support intercepts $(b_{\mathrm{new}}, e_{\mathrm{new}})$ while delegating every analytic admissibility call strictly to the original unmodified upstream plan \texttt{P.toPlan}, avoiding any re-proof of the underlying book-extension machinery.
   \item \emph{Earlier descent onset under a fixed entropy tangent.} We shorten the initial entropy-dominated segment from $[0,1/100]$ to $[0,1/102]$ while retaining the global concavity tangent of binary entropy at $x = 1/100$. Together with a $19.125\times$ finer uniform mesh ($D = 979{,}200$ vs.\ $51{,}200$ in \texttt{ref}/\texttt{best}, and $306\times$ finer than Grenfell v3's $3{,}200$) and delayed full-degree switching, this reduces $2F(1/2)$ by $1.975 \times 10^{-4}$ below Grenfell v3 and cuts the certified base from $2.982453$ to $2.9818636603802120$.
   \item \emph{End-to-end machine verification and multi-path audits.} We resolve a Lean declaration collision without altering any theorem type or axiom, rebuild the entire $4{,}749$-module upstream closure from source on Linux x86\_64 in Lean~4.35.0, verify all four variants via \texttt{leanchecker}, and back the strongest certificate with $36{,}460{,}344$ independent exact rational corner checks and a $10$-mutation negative test suite.
 \end{enumerate}
 
-\section{Mathematical Overview: Why Profile Retuning Works}
-\label{sec:overview}
+\section{Mathematical overview: why profile retuning works}
+\label{sec:upper-overview}
 
 Let $n = k + \ell$ and $x = \ell / n \in [0,1]$. By color symmetry, we work on the half-interval $x \in [0,1/2]$ and reflect $F(1-x) = F(x)$. The goal of the strong induction on $n$ is to produce a constant $T$ independent of $(k,\ell,W)$ such that every nonempty vertex set $W$ avoiding both red $K_k$ and blue $K_\ell$ satisfies
 \begin{equation}
@@ -120,7 +182,7 @@ Let $n = k + \ell$ and $x = \ell / n \in [0,1]$. By color symmetry, we work on t
 \end{equation}
 Evaluating \eqref{eq:induction-goal} at $k = \ell$ on a Ramsey-critical graph of order $\Ram(k,k)-1$ immediately yields $\Ram(k,k) \le \exp(M_0 + 2k F(1/2))$, hence $\limsup_{k\to\infty}\Ram(k,k)^{1/k} \le \exp(2F(1/2))$.
 
-\subsection{Decoupling Support Intercepts from Upstream Admissibility}
+\subsection{Decoupling support intercepts from upstream admissibility}
 
 The upstream library of Sukhatankar~\cite{sukhatankar2026subthree} and Grenfell~\cite{grenfell2026pooling} supplies a fixed pool of $1{,}923$ offers:
 \begin{itemize}[leftmargin=*,itemsep=2pt]
@@ -152,7 +214,7 @@ where $M := \log |W| - G(k,\ell) > T$. For a vertex red-degree density $d \in [0
 \end{equation}
 allowing color reversal $(x, d) \mapsto (1-x, 1-d)$.
 
-\subsection{Two Structural Improvements: Mesh Refinement and the \texorpdfstring{$1/102$}{1/102} Anchor}
+\subsection{Two structural improvements: mesh refinement and the \texorpdfstring{$1/102$}{1/102} anchor}
 
 Inspecting why Grenfell v3 stopped at $F(1/2) = 0.546373$ reveals two distinct sources of slack in the finite certificate:
 
@@ -183,18 +245,18 @@ certifies $H(x) \le T_{1/100}(x) < F(x)$ throughout $[0, 1/102]$ by linearity of
 \end{equation}
 ensuring the cross-strip anchor lemma at the boundary $x = 1/102$. Starting pooled-price descent at $1/102$ rather than $1/100$ reduces the initial profile height at the boundary by $\approx 9.01 \times 10^{-4}$ and propagates a strictly lower curve all the way to the midpoint $F(1/2) = 546{,}274{,}247{,}216{,}098 / 10^{15}$.
 
-\section{From Finite Integer Inequalities to the Asymptotic Bound}
-\label{sec:proof-spine}
+\section{From finite integer inequalities to the asymptotic bound}
+\label{sec:upper-proof}
 
-We summarize the five formal stages connecting the finite integer certificate of \texttt{tuned864} to \Cref{thm:main}, explicitly naming the corresponding Lean modules (see \Cref{tab:modules}).
+We summarize the five formal stages connecting the finite integer certificate of \texttt{tuned864} to \Cref{thm:upper}, explicitly naming the corresponding Lean modules (see \Cref{tab:modules}).
 
-\subsection{Stage 1: Profile Representation and Upper Convex Hull Clamping}
+\subsection{Stage 1: Profile representation and upper convex hull clamping}
 
 Write $D = 3{,}200\,Z$ with refinement factor $Z = 306$ ($D = 979{,}200$), $S = 10^{12}$, $R = 10^{15} Z = 306 \times 10^{15}$, and $\mathrm{unit} = R/S = 1000 Z = 306{,}000$. The profile $F$ is piecewise linear on $[0,1]$ with effective knots at $j \in \{0, 9600, 9601, \dots, 969600, 979200\}$ ($960{,}003$ knots after reflection, stored in \texttt{Tuned/Profile.lean} as scaled integers $H_j = R \cdot F(j/D)$). The compact JSON specification \texttt{curve.json} records $164{,}275$ contiguous early knots from $9{,}600$ to $173{,}875$ and $6{,}714$ late knots from $173{,}875$ to $D/2 = 489{,}600$; intermediate uniform knots are recovered by exact integer linear interpolation (every divisibility remainder is checked to be zero).
 
 We do \emph{not} assume that $F$ is globally concave. Instead, \code{Tuned/Cert.lean} stores the $6{,}494$ vertices of the upper convex hull of $\{(j, H_j)\}$ and checks via integer cross-multiplication (\code{Tuned.Proof.bracketed}) that every effective knot lies on or below the chord connecting its bracketing hull vertices. Consequently, any affine line lying above all $6{,}494$ hull vertices dominates $F(y)$ for all $y \in [0,1]$. To avoid redundant verification across $182{,}797$ rectangles, all $38{,}417$ distinct support quadruples $(u, A, B, t)$ are deduplicated in \code{supportLedger}; every certificate entry must explicitly prove equality between the ledger quadruple it references and the quadruple required by its endpoints (\code{linked_support} in \code{Tuned/Sound.lean}).
 
-\subsection{Stage 2: Degree Entry and Two-Stage Affine Interpolation}
+\subsection{Stage 2: Degree entry and two-stage affine interpolation}
 
 For each strip $[i/D, (i+1)/D]$ ($9{,}600 \le i < D/2$), define the local increment
 \[
@@ -210,7 +272,7 @@ On each subinterval $[l, r]$, a single upstream offer and color orientation are 
 \end{equation}
 Checking \eqref{eq:integer-corner} and the strict density thresholds at the corners (\texttt{Tuned.Proof.passed}, \texttt{validOffers}, \texttt{ordered}) extends across the entire rectangle $[i/D, (i+1)/D] \times [l, r]$ by two consecutive affine interpolations: first along $d \in [l, r]$ at fixed strip endpoints (keeping the row-blending parameter inside $[0,1]$ and preserving strict feasibility and budget), and then along $x \in [i/D, (i+1)/D]$ at fixed $d$ (\texttt{Tuned/Fill.lean} and \texttt{Tuned/Close.lean}). Invoking upstream admissibility on the blended plan yields \texttt{Criterion}.
 
-\subsection{Stage 3: Minimal Counterexample and Cross-Strip Anchoring}
+\subsection{Stage 3: Minimal counterexample and cross-strip anchoring}
 
 Suppose for contradiction that \eqref{eq:induction-goal} fails for some $(k,\ell,W)$ with $n = k+\ell$ minimal and $\ell \le k$. If $102 \ell \le n$, \eqref{eq:entropy-tangent}--\eqref{eq:anchor-102} immediately bound $\log |W| \le n H(\ell/n) \le n F(\ell/n)$, contradicting $\log|W| > T + G(k,\ell)$ (\texttt{first\_segment\_new} and \texttt{first\_bound}).
 
@@ -227,7 +289,7 @@ For every vertex $v \in W$, its blue neighborhood $N_B(v)$ avoids red $K_k$ and 
 \]
 lies in the certified degree interval $[1 - \exp(-s_j), 1]$ and differs from $\deg_R(v)/|W|$ by at most $1/|W|$, which is absorbed by the strict density margin once $|W|$ is sufficiently large (\texttt{Tuned/Descent.lean}, \texttt{Tuned/Records.lean}).
 
-\subsection{Stage 4: Compact Open-Cover Pigeonhole and Abundance Contradiction}
+\subsection{Stage 4: Compact open-cover pigeonhole and abundance contradiction}
 
 By strictness of \eqref{eq:feasibility-budget}, each $d \in [1-\exp(-s_j), 1]$ admits a fixed plan valid on an open neighborhood of $d$ with uniform budget slack $\delta > 0$ and density margin $\tau > 0$. Compactness extracts a finite subcover $S_j$ per strip; setting $f := 1/(|S_j| + 1) > 0$, pigeonhole yields at least $f |W|$ vertices of $W$ sharing one fixed plan (\texttt{Tuned/Cover.lean}).
 
@@ -239,7 +301,7 @@ Running the upstream book-extension abundance inequality (\texttt{Plan.abundance
 \end{equation}
 where $\bill(k,\ell) = (a+e)k + (b+c)\ell$ (or the color-swapped analogue via \texttt{Record.swap}). Taking $\eta = \delta / 2$ and absorbing the $O(1)$ cross-strip anchor offset into $\delta n / 2$ for large $n$ produces $\bill(k,\ell) + \eta n - w\log f < (1+w+u) G(k,\ell)$. Substituting $M = \log|W| - G(k,\ell)$ into \eqref{eq:abundance} yields $w \log |W| < w G(k,\ell)$, contradicting $w > 0$ and $\log |W| > T + G(k,\ell)$. Because there are finitely many strips and finitely many subcover plans per strip, a single threshold $T$ closes the strong induction (\texttt{Tuned/Induction.lean}).
 
-\subsection{Stage 5: Diagonal Specialization and 16-Digit Rational Bracketing}
+\subsection{Stage 5: Diagonal specialization and 16-digit rational bracketing}
 
 Specializing to $k = \ell$ yields $G(k,k) = 2k F(1/2) = 1.092548494432196\,k$, so $\limsup_{k\to\infty} \Ram(k,k)^{1/k} \le \exp(1.092548494432196)$ (\code{Tuned/Diagonal.lean}). To convert this exponential into an explicit decimal base, \code{lean/Sharp.lean} evaluates a $36$-term rational logarithmic series bound via Mathlib's \texttt{Real.log\_div\_le\_}\allowbreak\texttt{sum\_range\_add} and its lower-bound counterpart, proving purely with standard axioms:
 \begin{equation}
@@ -248,10 +310,10 @@ Specializing to $k = \ell$ yields $G(k,k) = 2k F(1/2) = 1.092548494432196\,k$, s
 \end{equation}
 (Note that the left inequality in \eqref{eq:sharp-bracket} bounds only the exponential of our particular profile and implies no lower bound on $\Ram(k,k)$.) Combining the upper half of \eqref{eq:sharp-bracket} with \texttt{any\_base} yields $\Ram(k,k) < 2.9818636603802120^k$ eventually, and \texttt{GraphConclusion.lean} equates \texttt{Overlaps.ramseyNumber k k} with the least $m$ such that every \texttt{SimpleGraph (Fin m)} contains a $k$-clique or $k$-independent set, clearing the $10^{16}$ denominator to obtain \eqref{eq:main-integer} and \texttt{Tuned.final\_bound}.
 
-\section{Lean 4.35.0 Formalization and Independent Audits}
-\label{sec:verification}
+\section{Lean 4.35.0 formalization and independent audits}
+\label{sec:upper-lean}
 
-\subsection{Final Verified Statement and Axiom Footprint}
+\subsection{Final verified statement and axiom footprint}
 
 The combined top-level theorem in \texttt{lean/FinalBound.lean} imports \texttt{SharpComplete} (which links \texttt{Complete} and \texttt{Sharp} against Grenfell v3's \texttt{Window.Final}) and proves:
 
@@ -266,14 +328,14 @@ theorem Tuned.final_bound :
         r * 10000000000000000 ^ k < 29818636603802120 ^ k
 \end{Verbatim}
 
-Running \texttt{\#print axioms Tuned.final\_bound} in Lean~4.35.0 (release commit \texttt{eb6cafb7290e}, full SHA in \Cref{sec:scope}) yields exactly eleven axioms, with zero \texttt{sorry} and zero unproved price hypotheses:
+Running \texttt{\#print axioms Tuned.final\_bound} in Lean~4.35.0 (release commit \texttt{eb6cafb7290e}, full SHA in \Cref{sec:upper-scope}) yields exactly eleven axioms, with zero \texttt{sorry} and zero unproved price hypotheses:
 \begin{itemize}[leftmargin=*,itemsep=1pt]
   \item \textbf{Three standard Lean axioms:} \code{propext}, \code{Classical.choice}, \code{Quot.sound}.
   \item \textbf{Four upstream Grenfell v3 \texttt{native\_decide} checks:} \code{FineSolo.validated}, \code{Heat.Scalar.checked}, \code{Heat.Schedule.verified}, and \code{Peak.Proof.allCovered}.
   \item \textbf{Four \texttt{tuned864} certificate \texttt{native\_decide} checks:} \code{Tuned.Proof.bracketed}, \code{Tuned.Proof.ordered}, \code{Tuned.Proof.passed}, and \code{Tuned.Proof.validOffers}.
 \end{itemize}
 
-\subsection{Module Architecture and End-to-End Build Integrity}
+\subsection{Module architecture and end-to-end build integrity}
 
 \Cref{tab:modules} maps every module of the proof to its role. The modules under \code{Tuned/} are produced by \code{generate/generate.py} from Grenfell's revision~3 modules at the pinned commit and from our certificate. \code{Heat/Spans.lean} is Grenfell's file, unchanged. The remaining modules are in \code{lean/}. All $4{,}749$ upstream \texttt{RamseyLean} modules (commit \code{f1ae579423838533405f9c3c84d616667760427a}) were compiled from source on Linux x86\_64 in two reconciled batches ($866 + 3{,}883$), followed by all $46$ Grenfell v3 modules (commit \code{7d6658d7ac5511deeae0b3347d764a5555c1f050}) and all $20$ \texttt{tuned864} modules (including \code{Sharp}, \code{SharpComplete}, and \code{FinalBound}).
 
@@ -307,7 +369,7 @@ Lean Source File & Mathematical / Verification Role \\
 \end{tabularx}
 \end{table}
 
-\subsection{Independent Non-Lean Arithmetic Audits and Negative Controls}
+\subsection{Independent non-Lean arithmetic audits and negative controls}
 
 To guard against specification bugs in the certificate generator or hull reduction, four independent standard-library Python audits (all run without \texttt{-O}) and a negative mutation test were executed on the exact same certificate JSON files (\Cref{tab:audits}). Every check passes with exact rational arithmetic and strictly positive margins.
 
@@ -333,11 +395,11 @@ Audit / Receipt & Scope Checked & Knots / Offers & Corners & Min.\ Margin / Resu
 
 In addition, rerunning the four-stage C++17/NumPy search replay (\code{certificate/search/replay.sh}) from the seed profile reproduces both \code{curve.json} and \code{offers.json} byte-for-byte. Floating-point arithmetic is used exclusively during candidate search; all certified profile values, support intercepts, and corner inequalities are integers checked in exact arithmetic and inside Lean.
 
-\section{Scope, Trust Boundary, and Future Directions}
-\label{sec:scope}
+\section{Scope, trust boundary, and future directions}
+\label{sec:upper-scope}
 
 \paragraph{Explicit scope and non-claims.}
-\Cref{thm:main} is purely asymptotic: it proves the existence of a threshold $N$ without providing an explicit numerical value of $N$. We do not claim that \texttt{tuned864} is globally optimal over Grenfell's $1{,}923$-offer pool, nor do we claim independent human peer review of the upstream analytic lemmas imported from \cite{sukhatankar2026subthree} and \cite{grenfell2026pooling}.
+\Cref{thm:upper} is purely asymptotic: it proves the existence of a threshold $N$ without providing an explicit numerical value of $N$. We do not claim that \texttt{tuned864} is globally optimal over Grenfell's $1{,}923$-offer pool, nor do we claim independent human peer review of the upstream analytic lemmas imported from \cite{sukhatankar2026subthree} and \cite{grenfell2026pooling}.
 
 \paragraph{Trust boundary.}
 The formal verification trusts: (i) the official Lean~4.35.0 Linux x86\_64 release compiler and kernel (\code{eb6cafb7290e8bd5f2937522d8d804f58f02bafc}), (ii) the pinned Mathlib release (\code{56a005855ea17e0b0958f73ec801ae140b0a1679}) and its eight transitive packages, (iii) the three standard axioms (\code{propext}, \code{Classical.choice}, \code{Quot.sound}), and (iv) Lean's compiled evaluation path for the eight named \texttt{native\_decide} declarations (four upstream and four in \code{Tuned.Proof}). No mathematical premise about offer admissibility remains unproved.
@@ -345,15 +407,441 @@ The formal verification trusts: (i) the official Lean~4.35.0 Linux x86\_64 relea
 \paragraph{Future directions.}
 Three concrete technical improvements follow directly from this work. First, replacing the four \texttt{Tuned.Proof} (and four upstream) \texttt{native\_decide} calls by kernel-reducible reflection or chunked \texttt{decide} certificates would shrink the trust boundary to the three standard Lean axioms alone. Second, optimizing the entropy tangency point itself (not only the segment right endpoint $1/102$) and enriching the pooled offer pool with genuinely new book-extension inequalities could push the base further below $2.9818$. Third, breaking past the apparent $\approx 2.97$--$2.98$ plateau of current single-pass price schedules appears to require new structural bounds on higher-order common neighborhoods in hypothetical extremal colorings (for example, controlling moments $M_s = \sum_e \binom{t_e}{s}/\binom{n}{s}$ at $s = \lceil 1.57 k\rceil$, which would yield $C \le 2^{1.57} \approx 2.96905$).
 
+\part{The lower bound}
+\label{part:lower}
+
+This part proves \Cref{thm:lower-fixed,thm:lower-family} and Corollary~\ref{cor:lower-liminf}. Its notation is independent of Part~I.
+
+\paragraph{Method.}
+Gu's argument samples a random coloring with random edge weights and, while some $k$-clique is monochromatic, reverses the color of its lightest free edge. Failure is witnessed by a tree of overlapping dangerous cliques, and a union bound over trees, at the level $\lambda<1/e$, gives the second-order terms. A recoloring can have many explanations, and the union bound charges each of them. We keep one explanation and charge the absence of all shorter ones. Replacing a whole branch by a single clique saves more than choosing one explanation at each leaf, but shortening a tree can destroy the evidence that it was large. We therefore assign independent labels to graph edges, stop a tree when some label repeats often on its links, and protect the links with that label together with the path to one distinguished node. Every other branch can be replaced by one clique, and the absence of all such replacements is charged jointly with the avoidance of the other bad events through a simultaneous induction over variable sets and event families. The labels play no role in the recoloring itself.
+
+\section{Proof of the lower bound}\label{sec:lower-proof}
+
+Steps~1--9 below prove Theorem~\ref{thm:lower-fixed}, and Step~10 proves Theorem~\ref{thm:lower-family} and Corollary~\ref{cor:lower-liminf}.
+
+\subsection*{Assumptions and notation}
+
+Take $n$ to be the floor of the right side in the claim of Theorem~\ref{thm:lower-fixed}. Use the variables in $V=E(K_n)$. A block $F=F_X$ is the set of all pairs from a $k$-set $X$ of graph vertices. Write
+\begin{equation*}
+ m=\binom{k}{2},\quad d=\binom{n-2}{k-2},\quad
+ \lambda=d\,2^{1-m},\qquad \lambda_0=17/40.
+\end{equation*}
+
+Thus $m$ is the block size and $d$ counts the blocks through a variable. Graph vertices are elements of $[n]$, whereas variables are pairs of graph vertices. All estimates below are uniform over the indicated subsets of variables. The proof uses no conjectural input.
+
+\subsection*{Proof strategy}
+
+A recoloring can have many explanations. Replacing a whole branch by a single block can reduce the count further than choosing just one explanation at each leaf. The difficulty is that shortening a tree can destroy the evidence that it was large.
+
+Assign independent labels to graph edges. In a large tree, some label occurs often. Preserve all links with that label and the path to one distinguished node. A branch outside these constraints can be replaced by just one block. We charge the absence of all such replacements jointly with avoidance of the other bad events. Labels play no role in the actual recoloring.
+
+\subsection*{Dependency map}
+
+Step 1 gives the new stopping rule. Steps 2 to 5 give the clique estimates, adapted from Gu~\cite{gu2026bounds}, and the simultaneous induction. Steps 6 and 7 replace the leaf count by a two-class recurrence. Step 8 closes the induction using only smaller sets and families. Steps 9 and 10 give the claimed constants.
+
+\subsection*{Step 1. Recoloring and forbidden configurations}
+
+For each variable sample a fair initial color, a uniform weight in $[0,1]$, and a uniform auxiliary label in $\{1,\ldots,R\}$, all mutually independent across and within variables. Here $R$ without arguments is a fixed integer, initially $65536$, independent of $k$. Ties in weights have probability zero. Put
+\begin{equation*}
+ \begin{aligned}
+ p&=100\log m/m,\qquad f=\lceil1000\log m\rceil,\qquad h=\lceil(\log m)^2\rceil,\\
+ M_0&=1+R(h-1),\qquad H=1+fM_0 .
+ \end{aligned}
+\end{equation*}
+
+For fixed $R$, $M_0=O((\log m)^2)$ and $H=O((\log m)^3)$. All statements below are for sufficiently large $k$.
+
+Call a variable free if its weight is at most $p$. As long as possible, choose a monochromatic block with a free, unchanged variable and reverse the least-weight such variable. Each variable changes at most once. A block is dangerous if all non-free variables in it initially agree, including the vacuous case. Every block ever monochromatic is dangerous.
+
+On $U\subseteq V$ let $G(U)$ mean that none of the following configurations occurs with its entire support in $U$. A support is the union of the specified blocks.
+
+\begin{itemize}
+\item A dangerous block with at least $f$ free variables.
+\item Two distinct dangerous blocks meeting in at least two variables, or a loose cycle of $s$ dangerous blocks for $3\le s\le 2(M_0+1)$. In a loose cycle consecutive blocks intersect in one variable, all these intersections are distinct, and nonconsecutive blocks are disjoint.
+\item A tree event of one of the two types specified next.
+\end{itemize}
+
+A tree uses distinct blocks $F_i$ at its nodes. Adjacent blocks meet in one variable and nonadjacent blocks are disjoint. For a rooted tree with root $o$, denote the variable shared with the parent by $u_i$ for $i\ne o$. With $a_i<f$ children at node $i$, put
+\begin{equation*}
+ B_i=F_i\setminus\{u_j:j\text{ is a child of }i\}.
+\end{equation*}
+
+The sets $B_i$ partition the support. Require each $B_i$ to have one initial color, alternating along tree edges. Each $u_i$ for $i\ne o$ belongs to $B_i$ and must be free and have minimum weight in $B_i$. The label of the link entering $i$ is that of $u_i$. We forbid two kinds of trees, writing $s$ for the number of nodes.
+
+\begin{itemize}
+\item \textbf{Repeated label.} There are at most $H$ nodes and for some $j$ there are at least $h$ links labeled $j$.
+\item \textbf{Terminal root.} There are at most $M_0$ nodes and no free variable in $B_o$, with no label requirement.
+\end{itemize}
+
+These intrinsic events give $G(U)\Rightarrow G(U')$ for $U'\subseteq U$. Only the first kind needs the labels.
+
+\textbf{Reduction.} Assume $G(V)$ holds. If the procedure finishes with a monochromatic block, start at that block. For a block recorded at a time when it has color $c$, attach the block responsible for each change of an initially opposite variable, recording the child just before the change. Times decrease, so the tree is finite. The child had color opposite to $c$. At that time the unchanged variables of that child were exactly those initially of its recorded color, and the variable it changed had minimum weight among them. Each recorded block has fewer than $f$ free variables and at least one non-free variable, so it cannot be monochromatic in both colors.
+
+If no label appears $h$ times on links of the recorded tree, it has at most $M_0$ nodes by counting links. Keep it whole. Otherwise take a descendant subtree minimal under inclusion among those with some label appearing at least $h$ times. Every immediate child subtree has at most $M_0$ nodes, so the chosen subtree has at most $H$ nodes. This argument counts link occurrences, even before distinctness is established.
+
+The incidence graph of dangerous blocks and variables has girth greater than $4(M_0+1)$. A shortest cycle of length at most this bound would give a forbidden pair or loose cycle. In a shortest cycle a chord, a second common variable or an extra intersection of nonconsecutive blocks would give a shorter cycle. In the retained tree, a path has at most $2M_0$ links, hence at most $4M_0$ incidence steps. The walk never immediately reverses. Sibling variables differ, a parent variable has a different initial color from child variables, and consecutive blocks differ. The girth excludes a repeated block or extra intersection, which would give a cycle of length at most $4M_0+2$. All descendants were kept, giving the required $B_i$. If the whole tree was kept because no label occurred sufficiently often, its root has no unchanged free variable at termination. Either way we have a forbidden tree, a contradiction.
+
+\subsection*{Step 2. Estimates for cliques}
+
+Here $n=\Theta(k2^{k/2})$ and $\lambda\to\lambda_0$ by the calculation in step 9. Write $d_2$ for the maximum number of blocks through two distinct variables. They span at least three graph vertices, so $d_2\le d(k-2)/(n-2)$. Uniformly for a fixed block $X$ (hereafter identified with its graph vertex set when counting graph vertices),
+\begin{equation}
+ \sum_{F\ne X:\ |F\cap X|\ge2} 2^{|F\cap X|-m}
+ =\sum_{j=3}^{k-1}\binom{k}{j}\binom{n-k}{k-j}2^{\binom j2-m}
+ =2^{-\Omega(k)}. \label{eq:low-1}
+\end{equation}
+
+Here and below a block intersection counts variables unless graph vertices are explicitly specified. For $3\le j\le k/2$, use $\binom{n-j}{k-j}/d\le(k/n)^{j-2}$. The summand is at most $\lambda k^2(k^2 2^{(j+1)/2}/n)^{j-2}$. For $j>k/2$ it is at most $(kn\,2^{-(k+j-1)/2})^{k-j}$. Both bounds sum to exponentially small quantities.
+
+We also need a bound for extending two fixed blocks $X,F$ by a third block $Y$. Over $Y$ using at least three graph vertices from their union,
+\begin{equation}
+ \sum_Y 2^{|Y\cap(X\cup F)|-m}\le \exp(O((\log k)^2)). \label{eq:low-2}
+\end{equation}
+
+For $3\le l\le k/2$ old graph vertices, the small-$j$ calculation above applies with $\binom{2k}{l}$ in place of $\binom{k}{j}$. For $l>k/2$ let $r=k-l$ and let $b$ be the smaller of the counts from the two exclusive parts of $X,F$. Choose the block supplying $l-b$ old graph vertices, choose these there, then the other $b$ old vertices and $r$ new ones. The count is at most $2k^{r+2b}n^r$. At least $b^2$ pairs between the exclusive parts are missing. The weighted contribution is bounded by
+\begin{equation*}
+ 2\big(k n\,2^{-(k+l-1)/2}\big)^r k^{2b}2^{-b^2}.
+\end{equation*}
+
+The first power has base exponentially small and the second factor in $b$ is at most $\exp(O((\log k)^2))$ by completing the square. Summing over $r,b$ proves \eqref{eq:low-2}.
+
+\subsection*{Step 3. Additional events and the two induction statements}
+
+On $U$ we allow a family $\mathcal A$ of additional events. Each uses a block $X$ with precisely one variable $u$ outside $U$, called its pivot. Its support is $W=X\setminus\{u\}\subseteq U$. It requires each variable in $W$ to have a prescribed common initial color and its own weight greater than $t$, where the color is specified and $0\le t\le p$. These events leave every auxiliary label unconstrained. Allow at most one event per block. Its probability is
+\begin{equation*}
+ q_A=2^{1-m}(1-t)^{m-1}.
+\end{equation*}
+
+The set $P$ of pivots is a graph on $[n]$. Require
+\begin{equation*}
+ \Delta(P)\le D=\lfloor n/m^{10}\rfloor,\qquad
+ |P|\le L=\lfloor n^2/m^{13}\rfloor .
+\end{equation*}
+
+Use the constants and functions
+\begin{equation*}
+ \delta=m^{-40},\quad \alpha=999/1000,\quad \tau=1/10000,\quad
+ \mu_u=\sum_{A:\,\text{pivot }u}q_A,\quad
+ \mu=\sum_u\mu_u,\quad \Psi=\sum_u(\mu_u-\tau)_+ .
+\end{equation*}
+
+Here $x_+=\max(x,0)$. Denote by $Z(U)$ the probability of $G(U)$, and by $Z(U,\mathcal A)$ the probability of $G(U)$ together with avoidance of all events in $\mathcal A$. Restricting a family to $U'$ retains just those events with support contained in $U'$. We prove simultaneously
+\begin{equation}
+ Z(U)\ge (1-\delta)Z(U\setminus\{x\}) \quad(x\in U), \label{eq:low-3}
+\end{equation}
+\begin{equation}
+ Z(U,\mathcal A)\le Z(U)e^{-\alpha\Psi(\mathcal A)}. \label{eq:low-4}
+\end{equation}
+
+Induct first on $|U|$, proving \eqref{eq:low-3} before \eqref{eq:low-4} for each size. Within \eqref{eq:low-4} induct on the number of events. For $U=\varnothing$ both assertions hold. Two estimates will keep the induction uniform.
+
+\textbf{Local mass.} For any variable $x\in U$ the sum of $q_A$ over supports containing $x$ is $O(m^{-9})$. A uniform block through $x$ would have to contain some pivot. Among pivots meeting an endpoint of $x$ there are at most $2D$ choices, each included with probability at most $k/n$. The others contribute at most $L(k/n)^2$ by sampling without replacement. Multiply by $\lambda=O(1)$ to get the result. Dropping events touching any $O(mH)$ variables therefore reduces either $\mu$ or $\Psi$ by $o(1)$.
+
+\textbf{Conditioning on one additional event.} Given $A$ on $W=X\setminus\{u\}$, the variables remain independent. On $W$ they have the specified color and weights uniform on $(t,1]$. The labels are still independent and uniform. The density relative to the original law at any one such variable is at most $2/(1-p)<3$ for large $k$. For the other events $B$,
+\begin{equation}
+ \sum_{B\ne A:\,W_B\cap W\ne\varnothing}\Pr(B\mid A)=o(1). \label{eq:low-5}
+\end{equation}
+
+For one common variable use the density bound and local mass. For at least two, the block $Y$ of $B$ differs from $X$, and off $W$ the color requirements alone cost at most $2^{1-m+|Y\cap X|}$. Now apply \eqref{eq:low-1}.
+
+\subsection*{Step 4. Large families}
+
+First ignore $G(U)$ and let $J(\mathcal A)$ be the probability of avoiding $\mathcal A$. We claim
+\begin{equation}
+ J(\mathcal A)\le e^{-\gamma\mu(\mathcal A)},\qquad
+ \gamma=1999/2000>\alpha . \label{eq:low-6}
+\end{equation}
+
+Induct on the number of events, starting with the empty family. Add $A$ to a previous family $\mathcal B$. Given $A$, avoidance of the members disjoint from $W$ has probability at least $J(\mathcal B)$ by independence. To account for a member $B$ touching $W$, bound its conditional occurrence together with avoidance of all members disjoint from $W\cup W_B$ by
+\begin{equation*}
+ \Pr(B\mid A)\exp\{-\gamma\mu(\mathcal B)+o(1)\}.
+\end{equation*}
+
+This uses independence off the union, the smaller-family induction and the local mass bound. Subtracting the sum, using \eqref{eq:low-5}, gives
+\begin{equation*}
+ J(\mathcal B\cup\{A\})\le
+ (1-q_A)J(\mathcal B)+q_A\,o(1)e^{-\gamma\mu(\mathcal B)}.
+\end{equation*}
+
+Since $1-(1-o(1))q_A\le e^{-\gamma q_A}$ for sufficiently large $k$, \eqref{eq:low-6} follows.
+
+When proving \eqref{eq:low-4}, any pivot with mass at most $\tau$ can first be dropped with all its events, leaving $\Psi$ unchanged and invoking the smaller-family bound. If all present pivots have mass above $\tau$ and $|P|>L-H$, then $\mu\ge\tau(L-H)$. By \eqref{eq:low-3} down to the empty set, $Z(U)\ge\exp(-2\delta |V|)$. As $(\gamma-\alpha)\tau(L-H)>2\delta|V|$ for large $k$, \eqref{eq:low-6} gives \eqref{eq:low-4}. Thus below it suffices to handle old families with $|P|\le L-H$. This argument stops the accumulation of added pivots at any depth of the induction.
+
+\subsection*{Step 5. A bound for exposing a set of variables}
+
+Fix nonempty $U$. Assume \eqref{eq:low-3} and \eqref{eq:low-4} for all strictly smaller sets. We use the following estimate in two situations.
+
+\begin{itemize}
+\item In the first, $W=\{x\}\subseteq U$, there is no conditioning and $\mathcal B$ is empty.
+\item In the second, condition on an additional event $A$ on $W=X\setminus\{u\}$, with $u\notin U$. An old family $\mathcal B$ on $U$ has at most $L-H$ pivots and obeys the degree bound. The union with $A$ is admissible.
+\end{itemize}
+
+Use $\Pr_*$ for the law in the relevant case. Put $U_0=U\setminus W$, and let $\mathcal B_0$ be the restriction to $U_0$. We will prove
+\begin{equation}
+ \begin{aligned}
+ &\Pr_*\big(G(U_0),\ \text{avoid }\mathcal B_0,\ G(U)^c\big)\\
+ &\hspace{20mm}\le o(m^{-40})\,Z(U_0)e^{-\alpha\Psi(\mathcal B)}.
+ \end{aligned} \label{eq:low-7}
+\end{equation}
+
+Any failure here has a forbidden configuration on support $S$ meeting $W$. In all union bounds we fix a proposed configuration first. After exposing $S\cup W$, the remaining set $U'=U\setminus(S\cup W)$ has unchanged independent variables. For the event in \eqref{eq:low-7} to occur, it must satisfy $G(U')$ and avoid the restriction $\mathcal B'$ to $U'$. By \eqref{eq:low-3} below $|U|$ and local mass,
+\begin{equation}
+ Z(U')\le(1-\delta)^{-|S|}Z(U_0)=(1+o(1))Z(U_0),\quad
+ \Psi(\mathcal B')\ge\Psi(\mathcal B)-o(1). \label{eq:low-8}
+\end{equation}
+
+Here $|S|\le mH$ for large $k$. Thus by \eqref{eq:low-4} on $U'$, any union bound on such local events under $\Pr_*$ can be multiplied by $(1+o(1))Z(U_0)e^{-\alpha\Psi(\mathcal B)}$. For the main tree count we will impose further restrictions on $U'$ before using \eqref{eq:low-4}.
+
+\textbf{Many free variables.} For blocks meeting $W$ in just one variable, the union bound is at most
+\begin{equation*}
+ 3 |W| d\,2^{1-m}
+ \sum_{r\ge f} (2 e m p/r)^r = o(m^{-40}).
+\end{equation*}
+
+Indeed, specifying the $r$ free positions costs at most $p^r$ and all other colors must agree. The ratio base is bounded by $2e/10<0.55$. For blocks meeting $W$ more than once in the second situation, the sum of probabilities of being dangerous is at most $2(1+p)^m$ times \eqref{eq:low-1}. The block $X$ itself is unavailable since $u\notin U$. This contribution is exponentially small.
+
+\textbf{Pairs and cycles.} For a specified family of $s$ blocks with union $S$, the chance that all are dangerous is at most
+\begin{equation}
+ 2^s(1+p)^{sm}\,2^{-|S\setminus W|}. \label{eq:low-9}
+\end{equation}
+
+Choose a color for each block and ignore all variables in $W$. Each remaining variable must be free or agree with every color imposed there. For $s\le H$ the factor before the power of two is $\exp(O(H\log m))$. We use the same estimate for tree events, whose blocks are dangerous since child labels are free.
+
+For a pair sharing at least two variables, choose a first block $F$ meeting $W$. If $W$ is a singleton, or if both blocks have at most one variable in common with $X$, we lose at most a factor four from omitting $W$ in \eqref{eq:low-9}. Sum over at most $|W|d$ choices of $F$ and apply \eqref{eq:low-1} to the second block relative to $F$. Otherwise choose first a block meeting $X$ in at least two variables. Its weight $2^{|F\cap X|-m}$ sums to $2^{-\Omega(k)}$. The second block has at least three graph vertices in $F$ and its remaining weight is bounded by \eqref{eq:low-2}. The product is exponentially small in both cases.
+
+For a loose cycle or tree, any two blocks meet in at most one variable. In \eqref{eq:low-9} replace $2^{-|S\setminus W|}$ by the product of $2^{-m+|F\cap W|}$ over the blocks, times $2^{\binom{s}{2}}$ to cover double counting. All prefactors together are at most $\exp(O(H^2+H\log m))=\exp(o(k))$. If a block meets $W$ at least twice, start there with \eqref{eq:low-1}, then attach each subsequent block along a spanning tree. Each attachment costs at most
+\begin{equation*}
+ m\left(2d\,2^{-m}+2^{-\Omega(k)}\right),
+\end{equation*}
+
+by summing over a shared variable on its predecessor and separating multiple hits on $W$. The number of orders and labeled shapes is at most $\exp(O(H\log H))$. The total remains exponentially small.
+
+If all blocks meet $W$ at most once, start a cycle at a block through a variable in $W$, with at most $|W|d$ choices. Each ordinary attachment has at most $md$ choices. The last block must contain two distinct variables on its neighbors, giving at most $m^2d_2$ choices. The factor $d_2 2^{-m}=2^{-\Omega(k)}$ absorbs all the other costs. For a tree meeting $W$ in two or more distinct variables, start at one such hit and stop at the first block introducing a second one. This block contains a predecessor variable and a different variable in $W$, giving at most $m|W|d_2$ choices. Finish the tree as before. This leaves only trees meeting $W$ in exactly one variable.
+
+\subsection*{Step 6. Choosing a shortest explanation}
+
+Continue the proof of \eqref{eq:low-7}. Call a graph vertex crowded if its degree in the old pivot graph of $\mathcal B$ exceeds $D/2$. The crowded set $C$ has size at most $4L/D=O(n/m^3)$. A block through a prescribed variable has fewer than $\sqrt{k}$ crowded vertices except for a fraction at most $\exp(-\Omega(\sqrt{k}\log k))$. Indeed, among the $k-2$ remaining vertices at least $\lceil\sqrt{k}\rceil-2$ would have to be crowded. Use a union bound on that many positions with sampling without replacement. Trees containing such an exceptional block contribute $o(m^{-40})$ in the local sum. To see this, enumerate from a block meeting $W$, using $|W|d$ choices there and $md$ at each attachment, applying the exceptional fraction at a designated node. When the tree meets $W$ just once, \eqref{eq:low-9} and the shape count cost at most $\exp(O(H^2+H\log m))$ after cancellation of the $d$ factors. This is $\exp(o(\sqrt{k}\log k))$.
+
+\textbf{Choosing the tree.} Fix a total order on the blocks. Consider separately the terminal-root condition and, for each fixed $j$, the repeated-label condition for $j$. For each such condition with a forbidden tree in $U$ meeting $W$ in exactly one variable, choose a tree minimizing first its number of nodes, then the sum of its block ranks. Include exceptional trees in the minimization. If the chosen one is exceptional, the preceding estimate already covers it.
+
+Mark a node containing the unique variable in $S\cap W$. Count all possible choices of this node. Protect the entire path from the root to the mark, including both endpoints. Every node outside this path has a branch consisting of the incoming link and all links and nodes below it. In the repeated-label case call a branch clean if it contains no link labeled $j$. In the terminal case we may designate $j=1$ and apply the same rule, voluntarily giving up some available savings.
+
+A node is eligible if it is outside the path, its branch is clean, and the endpoints of its incoming variable $v$ are outside the crowded set $C$. Let $F$ be its block and let $t\le p$ be the weight of $v$. Consider blocks $Y\subseteq U$ with
+\begin{equation*}
+ Y\cap(S\cup W)=\{v\}.
+\end{equation*}
+
+For a leaf consider only $Y$ earlier than $F$. For a non-leaf consider \textbf{every} such $Y$. Each block gives an additional event on $Y\setminus\{v\}$ asking for the initial color of $v$ throughout and weights greater than $t$.
+
+If such an event occurs, remove the node and all its descendants and attach $Y$ as a leaf at the same parent using the same $v$. Every retained $B_i$ stays unchanged. The new block has the required color and minimum, and intersects the retained tree only through $v$ on its parent. The marked node stays, so the hit on $W$ is preserved. No required label is lost and the root condition, when required, is unchanged. The replacement shortens a non-leaf branch or lowers the rank sum at a leaf. Both contradict minimality. The new tree need not arise in an execution of the procedure. Its occurrence as a forbidden configuration is sufficient.
+
+\textbf{Charging all alternatives at once.} The new pivots are distinct because different tree links use different variables. They all lie in $U$, whereas the old pivots lie outside $U$. Each candidate block lies inside $U$ and meets $S\cup W$ only at its own pivot. Thus there are no duplicate blocks and the new contributions to $\Psi$ add separately from one another and the old family on $U'$. We add at most $H$ pivots, all with endpoints of old degree at most $D/2$. Since $H<D/2$, the enlarged family on $U'$ is admissible.
+
+Write $d_U(v)$ for the number of blocks containing $v$ and contained in $U$. Before applying the intersection restriction let $r$ be the number of earlier such blocks for a leaf and $r=d_U(v)$ for a non-leaf. We omit at most $(|S|+|W|)d_2$ candidates. The additional mass at the pivot is therefore at least
+\begin{equation*}
+ r\,2^{1-m}(1-t)^{m-1}-O(mH d_2\,2^{1-m}).
+\end{equation*}
+
+The total error over all eligible nodes is $o(1)$. For a fixed proposed tree the enlarged family is determined by data on $S\cup W$. We keep just the tree conditions and absence of these alternatives, discarding any other conditions of minimality. By \eqref{eq:low-4} for $U'$ and \eqref{eq:low-8}, beyond the common factor $(1+o(1))Z(U_0)e^{-\alpha\Psi(\mathcal B)}$, we may use the product over eligible nodes of
+\begin{equation}
+ \exp\left(\alpha\tau-\alpha r\,2^{1-m}(1-t)^{m-1}\right). \label{eq:low-10}
+\end{equation}
+
+The factor can exceed one for small $r$. This bound holds even if no candidate survives, since $(\mu_v-\tau)_+\ge\mu_v-\tau$. We have not conditioned the remaining variables on selecting this particular tree.
+
+\subsection*{Step 7. Two types of branches and the protected path}
+
+\textbf{Integration.} A fixed tree meeting $W$ just once uses a single variable in $W$, including all the data needed by \eqref{eq:low-10} after the uniform error estimate. Thus a factor three suffices to integrate with the original product law under either exposure in step 5. The probability of the color pattern is $2^{-s(m-1)}$ because the support has $s(m-1)+1$ variables and two possible color assignments. At non-root nodes the minimum positions independently cost $1/(m-a_i)$ on the disjoint $B_i$. Their product is bounded above by
+\begin{equation*}
+ m^{1-s}\exp(2s/m),
+\end{equation*}
+
+since $\sum_i a_i=s-1$ and $f<m/2$. For the terminal root the extra probability is $(1-p)^{m-a_o}\le m^{-50}$. Labels on different links are independent and independent of these tests. Conditional on each prescribed minimum position, the minimum $T_i$ has survival function $(1-t)^{m-a_i}$. The minimum values are independent across non-root nodes. For \eqref{eq:low-10} extend the integral over $T_i\le p$ to the full interval, which is valid by positivity.
+
+Define, for $x>0$,
+\begin{equation*}
+ B(x)=\int_0^1\int_0^1e^{-xuv}\,du\,dv,\qquad
+ C_1(x)=\int_0^1e^{-xy}\,dy=\frac{1-e^{-x}}{x}.
+\end{equation*}
+
+For a leaf, $(1-T_i)^m$ is uniform on $[0,1]$ and $(1-T_i)^{m-1}\ge(1-T_i)^m$. With a fixed incoming variable, the earlier-block ranks of candidate leaves are distinct in $0,\ldots,d-1$. Sum over all those ranks to upper bound the contribution relative to $d$ choices by
+\begin{equation*}
+ \frac{e^{\alpha\tau}}{d}\sum_{r=0}^{d-1}C_1(\alpha\lambda r/d)
+ \longrightarrow e^{\alpha\tau}B(\alpha\lambda_0),
+\end{equation*}
+
+where $C_1(0)=1$ by continuity. This is a Riemann sum.
+
+For a \textbf{non-leaf}, set $q=d_U(v)/d\le1$. This local degree can be arbitrarily small. It affects both the number of choices and their discount. Put $Y=(1-T_i)^{m-a_i}$, which is uniform. The exponent $(m-1)/(m-a_i)=1+O(f/m)$ uniformly, so $Y^{(m-1)/(m-a_i)}=Y+o(1)$ uniformly on $[0,1]$. For instance, the derivative in the power is bounded by $\sup_{0<y\le1}y|\log y|$ when the power is at least one. The integrated contribution relative to $d$ choices, including the number of possible blocks, is at most
+\begin{equation*}
+ e^{\alpha\tau}q C_1(\alpha\lambda q)+o(1)
+ \le e^{\alpha\tau} C_1(\alpha\lambda)+o(1).
+\end{equation*}
+
+The inequality follows from $q C_1(uq)=(1-e^{-uq})/u$, increasing on $0\le q\le1$ for $u>0$. This is why even a set $U$ depleted of almost all blocks through a particular pivot causes no problem.
+
+\textbf{Embedding.} Start with the marked block, giving at most $|W|d$ choices, and build the path back to the root in at most $md$ choices per step. Keep the original root for the color and minimum constraints. Attach every other branch away from the path. At each nonexceptional parent, at most $O(k^{3/2})=o(m)$ link variables have a crowded endpoint. Give those the full $d$ choices. For the others use the integrated bounds just proved at clean nodes. Thus relative to $md$ choices we may charge $\beta$ at clean leaves, $c$ at clean non-leaves, and one elsewhere, for fixed constants satisfying
+\begin{equation}
+ e^{\alpha\tau}B(\alpha\lambda_0)<\beta<1,\qquad
+ e^{\alpha\tau}C_1(\alpha\lambda_0)<c<1. \label{eq:low-11}
+\end{equation}
+
+To justify multiplication, fix a rooted shape, mark and pattern of links bearing label $j$. Apply \eqref{eq:low-10} and integrate first on each valid embedding. The bound at a clean internal node now depends only on its incoming variable and the fixed number of children. For a leaf it also depends on that leaf's rank. Sum embeddings of each branch bottom-up, uniformly over the parent block. A child block can be restricted to nonexceptional blocks, and incompatible choices between branches may be included in the resulting upper sum of nonnegative products. No independence of alternative blocks under $G$ is needed.
+
+\textbf{Branch series.} Let $w$ count nodes, using exponential generating functions for distinct node labels. These bookkeeping labels are separate from the random labels on links. For a fixed $j$, a link bears $j$ with probability $\theta=1/R$. A branch rooted just off the path includes its incoming link. Let $A$ and $D_1$ count clean branches and branches containing at least one $j$ respectively, with probabilities of the label patterns and the above factors included. Writing $T=A+D_1$, the exact unrestricted shape sums satisfy
+\begin{equation}
+ \begin{aligned}
+ A&=w(1-\theta)\left[\beta+c(e^A-1)\right],\\
+ D_1&=w\left[\theta e^T+(1-\theta)(e^T-e^A)\right],\\
+ P&=w e^T(1+P).
+ \end{aligned} \label{eq:low-12}
+\end{equation}
+
+The children form an unordered set, giving the exponential by division by the factorial of the child count. A clean node has an unselected incoming link and only clean children. For $D_1$, either the incoming link bears $j$, or it does not and at least one child branch contains $j$. For $P$, the series of rooted trees with a distinguished node, each path node has an unordered set of side branches and either stops at the mark or continues through one distinguished child. Labels on path links sum to probability one. The incoming link of the root is absent.
+
+For this upper bound we have dropped the arity restriction and, after retaining the size consequence $s\ge h+1$ for the repeated-label event, the exact number of links bearing $j$. Neither relaxation changes the clean-branch classification of a given labeled tree. For each embedding with distinct blocks there are $s!$ node labelings, explaining the exponential series normalization. The path has the same orientation in the series as in the rooted tree even though its graph blocks were counted starting at the mark.
+
+\textbf{A finite certificate.} It suffices to find $z>\lambda_0$ and $a,v>0$ such that
+\begin{equation}
+ \begin{aligned}
+ z[\beta+c(e^a-1)]&<a,\\
+ z[e^{a+v}/R+e^a(e^v-1)]&<v,\\
+ z e^{a+v}&<1 .
+ \end{aligned} \label{eq:low-13}
+\end{equation}
+
+Indeed $e^T-e^A=e^A(e^{D_1}-1)$ has nonnegative coefficients in $A,D_1$. Iterate the two branch equations from zero, replacing $1-\theta$ by one to upper bound both. By \eqref{eq:low-13} every iterate at $z$ is bounded by $(a,v)$ coordinatewise. These iterations include every finite height eventually. Monotone convergence then gives $P(z)\le z e^{a+v}/(1-z e^{a+v})$ by summing over the path length.
+
+In addition to the constants already fixed, take the exact terminating decimals
+\begin{equation*}
+ z=0.4251,\quad \beta=0.9035,\quad c=0.8155,\quad a=0.845,\quad v=0.005.
+\end{equation*}
+
+For \eqref{eq:low-11} the positive margins exceed $0.00028$ and $0.00059$. For \eqref{eq:low-13} they exceed $0.00055$, $0.000024$ and $0.0054$, respectively. One rational check takes the first 19 terms indexed from zero of $\sum_{i\ge0}(-t)^i/(i!(i+1)^j)$ at $t=\alpha\lambda_0$, with $j=2$ for $B$ and $j=1$ for $C_1$. The alternating series gives upper bounds. For $0\le u\le1$ truncate $e^u$ at degree 22, and bound its positive tail by $u^{23}/(23!(1-u/24))$. Use the lower bound on the subtracted $e^a$ in the second line of \eqref{eq:low-13}. The Lean formalization checks these inequalities (Section~\ref{sec:lower-lean}).
+
+\textbf{Conclusion of \eqref{eq:low-7}.} Put $p_s=[w^s]P(w)$, the total weighted marked-tree count divided by $s!$. Multiplying the embedding, color and minimum bounds gives
+\begin{equation*}
+ d(md)^{s-1}2^{-s(m-1)}m^{1-s}e^{2s/m}
+ =(\lambda e^{2/m})^s.
+\end{equation*}
+
+Thus after division by $Z(U_0)e^{-\alpha\Psi(\mathcal B)}$ the remaining contribution to \eqref{eq:low-7} is bounded by
+\begin{equation*}
+ O(|W|)\left[m^{-50}\sum_{s\ge1}p_s(\lambda e^{2/m})^s
+    +R\sum_{s\ge h+1}p_s(\lambda e^{2/m})^s\right].
+\end{equation*}
+
+The first term handles the terminal root. In the second term we have summed over all $R$ choices of $j$. For a fixed $\rho<1$ we have $\lambda e^{2/m}/z\le\rho$ eventually. The bracket is at most $(m^{-50}+R\rho^{h+1})P(z)$. Since $|W|\le m$, $h\ge(\log m)^2$ and $R$ is fixed, this is sufficient for \eqref{eq:low-7}.
+
+\subsection*{Step 8. Closing the simultaneous induction}
+
+First apply \eqref{eq:low-7} with $W=\{x\}$ and no old family. Since $G(U)$ implies $G(U_0)$ this proves \eqref{eq:low-3}. In particular $Z(U)>0$.
+
+For \eqref{eq:low-4} the empty family gives equality. After the reductions of step 4, write the family as $\mathcal B\cup\{A\}$ and use the second situation of step 5. Put $M=Z(U)e^{-\alpha\Psi(\mathcal B)}$. By \eqref{eq:low-3}, now available at size $|U|$, $Z(U_0)\le (1-\delta)^{-m}Z(U)=(1+o(1))Z(U)$. Given $A$, the probability of $G(U_0)$ and avoidance of $\mathcal B_0$ equals $Z(U_0,\mathcal B_0)$ by independence, and this quantity is at least $Z(U,\mathcal B)$ by restriction. Failure of $G(U)$ on this event costs $o(M)$ by \eqref{eq:low-7}.
+
+For each $B\in\mathcal B$ touching $W$, occurrence of $B$ together with $G(U_0)$ and avoidance of $\mathcal B_0$ entails $G$ and avoidance of all retained events on $U\setminus(W\cup W_B)$. By independence off this union, \eqref{eq:low-3}, \eqref{eq:low-4} on the smaller set, and the local mass bound, its conditional probability is at most $\Pr(B\mid A)(1+o(1))M$. Summing costs $o(M)$ by \eqref{eq:low-5}. Consequently
+\begin{equation*}
+ \Pr(G(U),\ \text{avoid }\mathcal B\mid A)\ge Z(U,\mathcal B)-o(M).
+\end{equation*}
+
+Subtracting the contribution of $A$ and using the smaller-family induction yields
+\begin{equation*}
+ \begin{aligned}
+ Z(U,\mathcal B\cup\{A\})
+ &\le (1-q_A) Z(U,\mathcal B)+q_A\,o(M)\\
+ &\le (1-(1-o(1))q_A)M\\
+ &\le e^{-\alpha q_A}M
+ \le Z(U)e^{-\alpha\Psi(\mathcal B\cup\{A\})}.
+ \end{aligned}
+\end{equation*}
+
+The last step uses $\Psi(\mathcal B\cup\{A\})-\Psi(\mathcal B)\le q_A$. All errors are uniform and absorbed within each induction step by the fixed margins in $\alpha,\gamma$, \eqref{eq:low-11} and \eqref{eq:low-13}, or by the slack in \eqref{eq:low-7}. No estimate depends on the induction depth. This finishes \eqref{eq:low-4} and hence \eqref{eq:low-3} for all sets. In particular $Z(V)>0$.
+
+\subsection*{Step 9. Translation to the Ramsey bound}
+
+For $n=\lfloor(\sqrt2/e)2^{k/2}(k+a)\rfloor$ with $a=O(\log k)$, $k^2/n=o(1)$. Thus $\binom{n}{k}\sim n^k/k!$, rounding changes the power by a factor $1+o(1)$, and $(1+a/k)^k=e^{a+o(1)}$. By Stirling's formula,
+\begin{equation*}
+ \lambda=2^{1-m}\frac{k(k-1)}{n(n-1)}\binom nk
+ =(1+o(1))\frac{e^{2+a}}{\sqrt{2\pi k}} .
+\end{equation*}
+
+Taking $a=\frac12\log k+\frac12\log(2\pi)-2+\log(17/40)$ gives the required $\lambda\to17/40$. No hypothesis of step 2 or step 7 needed the convergence to be from below. By step 1, positive $Z(V)$ gives a coloring with no monochromatic $K_k$. Therefore $R(k,k)\ge n+1$, strictly greater than the real expression in the claim. $\square$
+
+\subsection*{Step 10. Optimizing the sufficient condition}
+
+For $0<x<1$ write
+\begin{equation*}
+ F(x)=\log x+xB(x)+(1-x)C_1(x).
+\end{equation*}
+
+There is a unique zero $\xi\in(0,1)$. We claim
+\begin{equation}
+ \liminf_{k\to\infty}\left[\frac{eR(k,k)}{\sqrt2\,2^{k/2}}-k-\frac12\log k\right]
+ \ge \frac12\log(2\pi)-3+\underbrace{1+\log\xi}_{0.14813174949\ldots}. \label{eq:low-14}
+\end{equation}
+
+Indeed $xB(x)=\int_0^x C_1(t)\,dt$ and $C_1'(x)\ge-1/2$ by differentiating its integral. Hence $F'(x)=1/x+(1-x)C_1'(x)>0$. Also $F(0+)=-\infty$ and $F(1)=B(1)>0$. The alternating bounds of step 7 and the series for $\log x$ give
+\begin{equation*}
+ 0.42661715923688<\xi<0.42661715923689.
+\end{equation*}
+
+For the logarithm use $t=(1-x)/(1+x)$ and $\log x=-2\sum_{i\ge0}t^{2i+1}/(2i+1)$. After 34 terms the absolute tail is at most $2t^{69}/(69(1-t^2))$. The Lean formalization verifies both signs (Section~\ref{sec:lower-lean}).
+
+Fix $0<x<\xi$ and substitute $x$ for $\lambda_0$ throughout. At $a_*=-\log x$ we have
+\begin{equation*}
+ x[B(x)+C_1(x)(e^{a_*}-1)]-a_*=F(x)<0 .
+\end{equation*}
+
+Choose $0<a<a_*$ sufficiently close to $a_*$ to keep the strict inequality, now with $xe^a<1$. Take $0<\alpha<\gamma<1$ sufficiently close to one, $\tau>0$ sufficiently small, and $\beta,c$ slightly above their lower endpoints in \eqref{eq:low-11}. By continuity one may take $z>x$ close enough that the first line of \eqref{eq:low-13} holds and $ze^a<1$. Next choose $v>0$ small enough for $ze^{a+v}<1$ and $ze^a(e^v-1)<v$, since $(e^v-1)/v\to1$. Finally take a sufficiently large fixed integer $R$ to absorb $ze^{a+v}/R$ into the remaining slack.
+
+All choices precede $k\to\infty$. In particular $H$ still grows only as $O((\log m)^3)$ with a constant depending on $x$, and $(\gamma-\alpha)\tau$ remains positive in step 4. This proves the strict claim for each fixed $x$ below the zero. Taking the limit inferior first, then $x\uparrow\xi$, gives \eqref{eq:low-14}. It does not give a strict eventual inequality at $\xi$.
+
+\textbf{Limit of this test.} For $x\ge1$ the path inequality is impossible. For $0<x<1$ it forces $a<-\log x$. On that interval the derivative in $a$ of $x[B(x)+C_1(x)(e^a-1)]-a$ is negative. Its infimum is $F(x)$, so \eqref{eq:low-11} and \eqref{eq:low-13} cannot certify $x\ge\xi$. This is a limit of these sufficient inequalities only. Improving the logarithmic coefficient by $\eta>0$ would require $\lambda$ growing as $k^\eta$.
+
+\section{Lean formalization of the lower bound}\label{sec:lower-lean}
+
+The library \code{Round2} has 126 modules and about 12{,}600 lines. It uses Lean~4.29.1~\cite{demoura2021lean4} (commit \code{f72c35b3}) and Mathlib~\cite{mathlib2020} at tag \code{v4.29.1} (commit \code{5e932f97}). \code{Round2.Forces k n} says that every \code{SimpleGraph (Fin n)} has a $k$-clique or an independent $k$-set, \code{Round2.R k} is the least such $n$, and \code{Round2.R\_least} proves that it is the least. The main declarations are:
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Declaration & Statement \\
+\midrule
+\code{Round2.diagonal\_ramsey\_fixed} & Theorem~\ref{thm:lower-fixed} \\
+\code{Round2.diagonal\_ramsey\_family} & Theorem~\ref{thm:lower-family} \\
+\code{Round2.Enclosure.xi\_interval} & $0.42661715923688<\xi<0.42661715923689$ \\
+\code{Round2.diagonal\_ramsey\_liminf} & Corollary~\ref{cor:lower-liminf} \\
+\code{Round2.equation\_14} & the same bound, written as Gu's constant plus $1+\log\xi$ \\
+\code{Round2.diagonal\_ramsey\_graphs} & the graphs on $\lfloor N\rfloor$ vertices \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+A separate file, \code{CheckTargets.lean}, restates thirteen of these conclusions in expanded form and checks each against the library. An audit visited all 2{,}339 project declarations and the 45{,}717 constants they reach. Only \code{propext}, \code{Classical.choice} and \code{Quot.sound} occur. There is no \code{sorry}, no added axiom and no \code{native\_decide}. The library was compiled from source on macOS arm64, and \code{leanchecker} replayed it in the kernel twice, once module by module and once from an empty environment. The repository's \code{PROOF\_MAP.md} maps the steps of Section~\ref{sec:lower-proof} to Lean files.
+
 \section*{Code and data availability}
-\label{sec:availability}
-The certificate, its exact verifiers and search replay, the generator, this project's own Lean modules, the build scripts and the audit logs are available at \url{https://github.com/jackal092927/diagonal-ramsey-upper-bound}. The repository stores no upstream file. Its build script fetches the Swarm Math development~\cite{sukhatankar2026subthree} and Grenfell's revision~3~\cite{grenfell2026pooling} at the pinned commits and checks both against their published SHA-256 manifests. It then regenerates the fourteen modules that come from Grenfell's files, thirteen adapted and one unchanged, and checks every module against the digest of the source compiled in the first build. Finally it compiles Grenfell's modules and the proof and checks the axioms of \code{Tuned.final_bound}.
+
+The code and data for the two parts are in two public repositories, pinned here to full commits:
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+Upper bound (Part~I) & \url{https://github.com/jackal092927/diagonal-ramsey-upper-bound} \\
+ & commit \code{6fa39aeb631669a65641da598b35d0e92e7377bf} \\[3pt]
+Lower bound (Part~II) & \url{https://github.com/jackal092927/diagonal-ramsey-lower-bound} \\
+ & commit \code{91eeeb101b6b82967157bcff8e87a8c022c212d3} \\
+\end{tabular}
+\end{center}
+
+\paragraph{Upper bound.}
+The certificate, its exact verifiers and search replay, the generator, this project's own Lean modules, the build scripts and the audit logs are available in the upper-bound repository. The repository stores no upstream file. Its build script fetches the Swarm Math development~\cite{sukhatankar2026subthree} and Grenfell's revision~3~\cite{grenfell2026pooling} at the pinned commits and checks both against their published SHA-256 manifests. It then regenerates the fourteen modules that come from Grenfell's files, thirteen adapted and one unchanged, and checks every module against the digest of the source compiled in the first build. Finally it compiles Grenfell's modules and the proof and checks the axioms of \code{Tuned.final_bound}.
 The logs of the first build are in \code{audit/first-build}.
 
-\section*{AI disclosure}
-We used ChatGPT, Codex and Claude as auxiliary tools for literature search, brainstorming, the certificate search, writing the Lean generators and verification scripts, running the builds, and drafting and editing. The author determined the research direction, evaluated and revised all AI-assisted material, and takes full responsibility for the correctness, originality and final content of the paper, including every proof and reference.
+\paragraph{Lower bound.}
+The Lean library, the statement checks, the dependency audit and the build logs are available in the lower-bound repository.
 
-\bibliographystyle{plain}
+\section*{AI disclosure}
+We used ChatGPT, Codex and Claude as auxiliary tools for literature search, brainstorming, developing and checking the lower-bound argument, the certificate search for the upper bound, writing the Lean formalization, the Lean generators and the verification scripts, running the builds, and drafting and editing, including combining the two results into this paper. The author directed the work and determined the research direction, evaluated and revised all AI-assisted material, and takes full responsibility for the correctness, originality and final content of the paper, including every proof and reference.
+
+\bibliographystyle{plainurl}
 \bibliography{references}
 
 \end{document}
