@@ -1,0 +1,26 @@
+statement/check.sh: OK
+statement/FinalBound.lean: OK
+Tuned.final_bound :
+  limsup (fun k => ↑(ramseyNumber k k) ^ (1 / ↑k)) atTop ≤ rexp 1.092548494432196 ∧
+    rexp 1.092548494432196 < 2.981863660380212 ∧
+      ∃ N,
+        ∀ (k : ℕ),
+          N ≤ k →
+            ↑(ramseyNumber k k) < 2.981863660380212 ^ k ∧
+              ∃ r,
+                IsLeast {m | ∀ (G : SimpleGraph (Fin m)), (∃ X, G.IsNClique k X) ∨ ∃ X, G.IsNIndepSet k X} r ∧
+                  r * 10000000000000000 ^ k < 29818636603802120 ^ k
+'Tuned.final_bound' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ FineSolo.validated._native.native_decide.ax_1_1,
+ Heat.Scalar.checked._native.native_decide.ax_1_1,
+ Heat.Schedule.verified._native.native_decide.ax_1_1,
+ Peak.Proof.allCovered._native.native_decide.ax_1_1,
+ Tuned.Proof.bracketed._native.native_decide.ax_1_1,
+ Tuned.Proof.ordered._native.native_decide.ax_1_1,
+ Tuned.Proof.passed._native.native_decide.ax_1_1,
+ Tuned.Proof.validOffers._native.native_decide.ax_1_1]
+replaying FinalBound
+statement-obj/FinalBound.olean: OK
+Sun Dec 20 04:11:38 PM UTC 2026

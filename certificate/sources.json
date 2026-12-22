@@ -1,0 +1,17 @@
+{
+  "prices.json": "912ac3ba5353702a9c8e9133bad9783b66e079cdf344456dac01411ae5a1adcb",
+  "outer.json": "53cc9222d58a0807992e3a3c23e10f7658d84aa1ddaf99cea166b43da6301107",
+  "reductions.tsv": "df397c6664be1559e63f42964cd9b585b027b792296d7eaa0683c72d33fe0551",
+  "upstream/Rows004.lean": "db8a3eb8ececb2e9eea0414a7e71de55d1caa02799d6a041929e00adbe339a28",
+  "upstream/Rows024.lean": "4834c24c3fbdbcdf4ad1c7ac30fb2bae00fd1a54e69d59730cba4f8226024474",
+  "upstream/Rows044.lean": "014d06ba94caa6bfc50b73364148a5df92689e459d9c76d9b3dd63901d3cb6fd",
+  "upstream/Rows064.lean": "84cdaa55f7d81b4f2c85394b74f9bcb8d217c66d3cdb82c712033c205dd9385b",
+  "upstream/Rows084.lean": "a74664cfee83e3e1327a018dfe58dfad4974d4753ff084c88e1001f0874af937",
+  "upstream/Rows104.lean": "203bbea891c7da9fb9e236022a910297e3132d817f095282d868799ac8ca81c8",
+  "upstream/Rows124.lean": "b156f5e951ccab076a855a0c4e20aec964b3b56141f712b8d36df17dc77974df",
+  "upstream/Rows144.lean": "fb08b923180e37f0b9f5656f4f715743823bb5b4d9a72b7bb2d45b942180f369",
+  "upstream/Rows164.lean": "9322bbec8d990ea80cac0b8ba33cc1414769bdcafebcc5bca2fba4f206629be2",
+  "upstream/Rows184.lean": "9a35952d61502a1a80042c2b56c076691f320882a5a8cb93ad86da2d851a0b65",
+  "Fine/Solo.lean": "bdd58d2f911a19df7bcbde9e8f66f8d76523926121354a8bcf74776dbc7025f3",
+  "Heat/Spans.lean": "3c44785d19046407c19cbb5b2cccc2694b69f3ef1561db4f5ab80fcab559ed7c"
+}

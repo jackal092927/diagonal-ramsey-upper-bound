@@ -1,0 +1,359 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{upquote}
+\usepackage{fancyvrb}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+\newcommand{\code}[1]{\nolinkurl{#1}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Ram}{R}
+\newcommand{\bill}{\operatorname{bill}}
+
+\title{\textbf{Sharpening the Pooled-Price Diagonal Ramsey Upper Bound to $2.9818637^k$ with End-to-End Verification in Lean~4}}
+\author{Cheng Xin}
+\date{December 21, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $\Ram(k,\ell)$ denote the least positive integer $m$ such that every red--blue edge-coloring of the complete graph $K_m$ contains a red $K_k$ or a blue $K_\ell$. Building on the sub-3 descent formalization of Sukhatankar and Swarm Math ($\Ram(k,k) < 2.9921^k$) and Grenfell's pooled-price schedule ($\limsup_{k\to\infty}\Ram(k,k)^{1/k} \le \exp(1.092746) < 2.982453$), we construct a sequence of four refined piecewise-linear profiles and finite rational certificates that keep the upstream offer table and analytic admissibility theorems strictly untouched. Our strongest certificate, \texttt{tuned864}, refines the uniform mesh to denominator $D = 979{,}200$, re-optimizes the single-column early schedule and two-dimensional degree-strip rectangle covers over $1{,}470$ upstream offers, and advances the descent onset from $x = 1/100$ to $x = 1/102$ while retaining the global concavity tangent of binary entropy at $1/100$. We prove
+\[
+  \limsup_{k\to\infty} \Ram(k,k)^{1/k}
+  \;\le\; \exp(1.092548494432196)
+  \;<\; 2.9818636603802120,
+\]
+and hence $10^{16k}\Ram(k,k) < 29818636603802120^k$ for all sufficiently large $k$. The entire proof from the simple-graph definition of $\Ram(k,k)$ to the final combined theorem \texttt{Tuned.final\_bound} is verified end-to-end in Lean~4.35.0 across all $4{,}749$ upstream \texttt{RamseyLean} modules, $46$ Grenfell v3 modules, and $20$ certificate modules with zero \texttt{sorry}, leaving only the three standard Lean axioms and eight explicitly audited \texttt{native\_decide} evaluations. Independent standard-library Python checkers additionally audit all $36{,}460{,}344$ expanded uniform-grid corner inequalities (minimum normalized margin $> 2.9078 \times 10^{-12}$) and a hull-bypassing scan over all $341{,}979$ adaptive knots. No effective finite-$k$ threshold $N$ and no global optimality over the offer family are claimed.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+For positive integers $k,\ell$, the two-color Ramsey number $\Ram(k,\ell)$ is the smallest integer $m$ such that every simple graph on $m$ vertices contains either a clique of order $k$ or an independent set of order $\ell$. In 1935, Erd\H{o}s and Szekeres~\cite{erdos1935combinatorial} established the classical binomial upper bound $\Ram(k,\ell) \le \binom{k+\ell-2}{k-1}$, giving $\limsup_{k\to\infty}\Ram(k,k)^{1/k} \le 4$. Erd\H{o}s's probabilistic method~\cite{erdos1947remarks} and Spencer's local-lemma refinement~\cite{spencer1975ramsey} establish the exponential lower bound $\liminf_{k\to\infty}\Ram(k,k)^{1/k} \ge \sqrt{2}$.
+
+For nearly nine decades, improvements on the diagonal upper bound remained subexponential~\cite{conlon2009new,sah2023diagonal}, until Campos, Griffiths, Morris, and Sahasrabudhe~\cite{campos2026exponential} introduced the book algorithm and achieved the first exponential reduction $\Ram(k,k) \le (4 - 2^{-7})^k$. Gupta, Ndiaye, Norin, and Wei~\cite{gupta2024optimizing} refined the optimization to $3.8^{k+o(k)}$. During late 2026, a rapid wave of analytic refinements and machine-checked Lean~4 formalizations drove the asymptotic base below $3$: Lu and Wang~\cite{lu2026retained} proved $3.69507^k$, Zhao, Booth-Clibborn, and Schwahn~\cite{zhao2026improvements} formalized $3.4986238^k$, Chen, Fan, and Wang~\cite{chen2026new} reached $3.4451^k$ (with Kim and Liu~\cite{kim2026reading} independently reaching $3.546^k$), Sukhatankar and Swarm Math~\cite{sukhatankar2026subthree} broke the barrier $3$ with a Lean-checked proof of $\Ram(k,k) < 2.9921^k$, Tanaka~\cite{tanaka2026two} and Grenfell~\cite{grenfell2026row} explored simultaneous-neighborhood and row-moment bounds ($3.115^k$ and $3.105^k$), and Grenfell's third revision of the pooled-price descent~\cite{grenfell2026pooling} lowered the bound to $\exp(1.092746) < 2.982453$.
+
+In this paper we show how to extract strictly tighter diagonal Ramsey upper bounds directly from Grenfell's pinned pooled-price offer library without modifying any upstream analytic density or book-extension lemma. Our main formal theorem is the following.
+
+\begin{theorem}[Main theorem; Lean declaration \texttt{Tuned.final\_bound}]
+\label{thm:main}
+Let $\Ram(k,k)$ be the least $m \in \N$ such that every simple graph $G$ on $\mathrm{Fin}\,m$ has a $k$-clique or a $k$-independent set. Then
+\begin{equation}
+\label{eq:main-limsup}
+  \limsup_{k\to\infty} \Ram(k,k)^{1/k}
+  \;\le\; \exp(1.092548494432196)
+  \;<\; 2.9818636603802120.
+\end{equation}
+In particular, there exists $N \in \N$ such that for every $k \ge N$,
+\begin{equation}
+\label{eq:main-integer}
+  \Ram(k,k) \cdot 10^{16k} \;<\; 29818636603802120^k.
+\end{equation}
+\end{theorem}
+
+\Cref{tab:comparison} places our four Lean-verified variants (\texttt{ref}, \texttt{best}, \texttt{tuned865}, and \texttt{tuned864}) in context alongside the historical progression. Every variant compiles cleanly against the full upstream \texttt{RamseyLean} dependency closure in Lean~4.35.0 with no unproved price assumption and no \texttt{sorry}.
+
+\begin{table}[t]
+\centering
+\caption{Selected diagonal Ramsey upper bounds $C = \limsup_{k\to\infty} \Ram(k,k)^{1/k}$ and our four Lean~4.35.0-verified variants. Our variants keep Grenfell v3's upstream offer pool ($1{,}923$ offers) and analytic admissibility lemmas completely unchanged.}
+\label{tab:comparison}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrrl@{}}
+\toprule
+Work / Variant & Date & Exponent $2F(1/2)$ & Strict Base $C$ & Verification \\
+\midrule
+Erd\H{o}s--Szekeres~\cite{erdos1935combinatorial} & 1935 & $2\ln 2$ & $4$ & Journal \\
+Campos et al.~\cite{campos2026exponential} & 2023/26 & --- & $4 - 2^{-7}$ & Journal (\emph{Annals}) \\
+Gupta et al.~\cite{gupta2024optimizing} & Jul 2024 & --- & $3.8$ & Preprint \\
+Lu--Wang~\cite{lu2026retained} & Sep 2026 & --- & $3.69507$ & Preprint + Lean \\
+Zhao et al.~\cite{zhao2026improvements} & Oct 2026 & --- & $3.4986238$ & Lean (std) \\
+Chen--Fan--Wang~\cite{chen2026new} & Dec 2026 & --- & $3.4451$ & Preprint \\
+Swarm Math~\cite{sukhatankar2026subthree} & Dec 2026 & $1.095958892$ & $2.9921$ & Lean (std) \\
+Grenfell v3~\cite{grenfell2026pooling} & Dec 19, 2026 & $1.092746$ & $2.982453$ & Lean (std+8 nat.) \\
+\midrule
+\texttt{ref} (this work) & Dec 20, 2026 & $1.092568330696266$ & $2.981923$ & Lean 4.35 (std+8 nat.) \\
+\texttt{best} (this work) & Dec 20, 2026 & $1.092551531849816$ & $2.981873$ & Lean 4.35 (std+8 nat.) \\
+\texttt{tuned865} (this work) & Dec 20, 2026 & $1.092548920787114$ & $2.9818649317127195$ & Lean 4.35 (std+8 nat.) \\
+\textbf{\texttt{tuned864} (this work)} & \textbf{Dec 20, 2026} & \textbf{1.092548494432196} & \textbf{2.9818636603802120} & \textbf{Lean 4.35 (std+8 nat.)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Contributions.}
+Our contribution is threefold:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \emph{Intercept-decoupled profile optimization.} We show how a finer symmetric piecewise-linear profile $F$ can recompute exact rational upper-support intercepts $(b_{\mathrm{new}}, e_{\mathrm{new}})$ while delegating every analytic admissibility call strictly to the original unmodified upstream plan \texttt{P.toPlan}, avoiding any re-proof of the underlying book-extension machinery.
+  \item \emph{Earlier descent onset under a fixed entropy tangent.} We shorten the initial entropy-dominated segment from $[0,1/100]$ to $[0,1/102]$ while retaining the global concavity tangent of binary entropy at $x = 1/100$. Together with a $19.125\times$ finer uniform mesh ($D = 979{,}200$ vs.\ $51{,}200$ in \texttt{ref}/\texttt{best}, and $306\times$ finer than Grenfell v3's $3{,}200$) and delayed full-degree switching, this reduces $2F(1/2)$ by $1.975 \times 10^{-4}$ below Grenfell v3 and cuts the certified base from $2.982453$ to $2.9818636603802120$.
+  \item \emph{End-to-end machine verification and multi-path audits.} We resolve a Lean declaration collision without altering any theorem type or axiom, rebuild the entire $4{,}749$-module upstream closure from source on Linux x86\_64 in Lean~4.35.0, verify all four variants via \texttt{leanchecker}, and back the strongest certificate with $36{,}460{,}344$ independent exact rational corner checks and a $10$-mutation negative test suite.
+\end{enumerate}
+
+\section{Mathematical Overview: Why Profile Retuning Works}
+\label{sec:overview}
+
+Let $n = k + \ell$ and $x = \ell / n \in [0,1]$. By color symmetry, we work on the half-interval $x \in [0,1/2]$ and reflect $F(1-x) = F(x)$. The goal of the strong induction on $n$ is to produce a constant $T$ independent of $(k,\ell,W)$ such that every nonempty vertex set $W$ avoiding both red $K_k$ and blue $K_\ell$ satisfies
+\begin{equation}
+\label{eq:induction-goal}
+  \log |W| \;\le\; T + G(k,\ell), \qquad G(k,\ell) := n\,F(\ell/n).
+\end{equation}
+Evaluating \eqref{eq:induction-goal} at $k = \ell$ on a Ramsey-critical graph of order $\Ram(k,k)-1$ immediately yields $\Ram(k,k) \le \exp(M_0 + 2k F(1/2))$, hence $\limsup_{k\to\infty}\Ram(k,k)^{1/k} \le \exp(2F(1/2))$.
+
+\subsection{Decoupling Support Intercepts from Upstream Admissibility}
+
+The upstream library of Sukhatankar~\cite{sukhatankar2026subthree} and Grenfell~\cite{grenfell2026pooling} supplies a fixed pool of $1{,}923$ offers:
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item $1{,}227$ two-row table offers certified by \texttt{Subthree.listed\_price},
+  \item $537$ single-column offers certified by \texttt{FineSolo.admissible}, and
+  \item $159$ upgraded pooled spans certified by \code{Heat.Scalar.upgrade} applied to \code{Heat.Scalar.checked} and \code{Heat.Schedule.unconditional}.
+\end{itemize}
+Each offer specifies a setting $(w, u)$ with $w > 0, u \ge 0$, two density thresholds $(p, z)$, and slope parameters $(a, c)$ obtained by affine blending of two certified rows with parameter $v \in [0,1]$.
+
+A subtle architectural point makes our optimization completely sound without touching the upstream analytic proofs. In the original proof, a \texttt{Subthree.Plan} bundles slopes $(a,c)$ together with old intercepts $(b_{\mathrm{old}}, e_{\mathrm{old}})$ supporting the older Swarm Math profile. Rather than forcing the upstream lemma \texttt{Plan.Admissible} to accept a modified plan, we verify the old row constraints on the original plan $Q = \texttt{P.toPlan}$ and store \emph{separate} nonnegative intercepts $(b, e)$ satisfying the global upper-support inequalities for our new profile $F$:
+\begin{equation}
+\label{eq:support}
+  F(y) \;\le\; y a + (1-y) b, \qquad u\,F(y) \;\le\; y c + (1-y) e
+  \qquad \forall\, y \in [0,1].
+\end{equation}
+When \texttt{Plan.Admissible} is invoked during the induction, it acts strictly on \texttt{P.toPlan}; the new intercepts $(b,e)$ enter only when converting the induction hypothesis on smaller $(i,\ell)$ and $(k,j)$ subproblems into the linear upper bounds
+\begin{equation}
+\label{eq:linear-control}
+  \log |Y| \;\le\; M + a i + b \ell \quad (i \le k),
+  \qquad
+  u \log |Z| \;\le\; u M + e k + c j \quad (j \le \ell),
+\end{equation}
+where $M := \log |W| - G(k,\ell) > T$. For a vertex red-degree density $d \in [0,1]$, a plan is locally feasible and yields a strict descent margin at $x$ whenever
+\begin{equation}
+\label{eq:feasibility-budget}
+  p < d, \qquad (u > 0 \implies z < 1 - d),
+  \qquad
+  \Delta(x) := (1 + w + u) F(x) - (1-x)(a+e) - x(b+c) > 0,
+\end{equation}
+allowing color reversal $(x, d) \mapsto (1-x, 1-d)$.
+
+\subsection{Two Structural Improvements: Mesh Refinement and the \texorpdfstring{$1/102$}{1/102} Anchor}
+
+Inspecting why Grenfell v3 stopped at $F(1/2) = 0.546373$ reveals two distinct sources of slack in the finite certificate:
+
+\paragraph{1. Grid granularity and full-degree switch placement (\texttt{best} $\to$ \texttt{tuned865}).}
+Grenfell v3 discretizes $[0,1]$ at denominator $D = 3{,}200$. Because the local budget $\Delta(x)$ must hold simultaneously at both endpoints of each strip $[i/D, (i+1)/D]$ for a single fixed offer and degree interval, coarse strips pay a discretization penalty wherever the optimal offer switches rapidly or where the active curve bends. Refining the denominator to $D = 51{,}200$ (\texttt{ref}, \texttt{best}), then to $D = 819{,}200$ (\texttt{tuned865}), and finally to $D = 979{,}200 = 3{,}200 \times 306$ (\texttt{tuned864}) eliminates most of this strip-switching slack. In parallel, restoring the upstream single-column offer \texttt{s71\_0} as an explicit standalone candidate and tuning the switch point from single-column slope-gated coverage to full-degree ($d \in [0,1]$) rectangular coverage to $x = 145{,}463/819{,}200$ (\texttt{tuned865}) and $x = 173{,}875/979{,}200$ (\texttt{tuned864}) lowers the cumulative curve across the transition zone.
+
+\paragraph{2. Advancing the descent onset to $a = 1/102$ under a fixed $1/100$ entropy tangent (\texttt{tuned864}).}
+For very small $x = \ell/n$, the binomial bound $\Ram(k,\ell) \le \binom{k+\ell}{\ell}$ implies $\log |W| \le n H(\ell/n)$, where $H(x) = -x\log x - (1-x)\log(1-x)$ is the binary entropy function. Because $H$ is strictly concave on $[0,1]$, its tangent line at $x_0 = 1/100$,
+\begin{equation}
+\label{eq:entropy-tangent}
+  T_{1/100}(x) := (1-x)\log\!\left(\frac{100}{99}\right) + x \log 100,
+\end{equation}
+satisfies $H(x) \le T_{1/100}(x)$ globally for every $x \in [0,1]$. Crucially, keeping the tangency point fixed at $1/100$ allows us to reuse the exact rational logarithm bounds on $\log 100$ and $\log(100/99)$ without introducing new transcendental constants, while moving the right endpoint of the initial affine segment \emph{earlier} to $a = 1/102 = 9{,}600 / 979{,}200$. We set
+\[
+  F(0) = 0.010050335874, \qquad
+  F\!\left(\frac{1}{102}\right) = 0.055100530492885.
+\]
+Checking the two endpoint inequalities $F(0) > T_{1/100}(0) = \log(100/99)$ and
+\begin{equation}
+\label{eq:anchor-102}
+  102\,F\!\left(\frac{1}{102}\right) \;>\; 101 \log\!\left(\frac{100}{99}\right) + \log 100
+\end{equation}
+certifies $H(x) \le T_{1/100}(x) < F(x)$ throughout $[0, 1/102]$ by linearity of both $T_{1/100}$ and the first segment of $F$. In addition, we verify the slope-handoff inequality
+\begin{equation}
+\label{eq:slope-handoff}
+  F\!\left(\frac{9600}{979200}\right) - F(0)
+  \;>\; 9{,}600\left(F\!\left(\frac{9601}{979200}\right) - F\!\left(\frac{9600}{979200}\right)\right),
+\end{equation}
+ensuring the cross-strip anchor lemma at the boundary $x = 1/102$. Starting pooled-price descent at $1/102$ rather than $1/100$ reduces the initial profile height at the boundary by $\approx 9.01 \times 10^{-4}$ and propagates a strictly lower curve all the way to the midpoint $F(1/2) = 546{,}274{,}247{,}216{,}098 / 10^{15}$.
+
+\section{From Finite Integer Inequalities to the Asymptotic Bound}
+\label{sec:proof-spine}
+
+We summarize the five formal stages connecting the finite integer certificate of \texttt{tuned864} to \Cref{thm:main}, explicitly naming the corresponding Lean modules (see \Cref{tab:modules}).
+
+\subsection{Stage 1: Profile Representation and Upper Convex Hull Clamping}
+
+Write $D = 3{,}200\,Z$ with refinement factor $Z = 306$ ($D = 979{,}200$), $S = 10^{12}$, $R = 10^{15} Z = 306 \times 10^{15}$, and $\mathrm{unit} = R/S = 1000 Z = 306{,}000$. The profile $F$ is piecewise linear on $[0,1]$ with effective knots at $j \in \{0, 9600, 9601, \dots, 969600, 979200\}$ ($960{,}003$ knots after reflection, stored in \texttt{Tuned/Profile.lean} as scaled integers $H_j = R \cdot F(j/D)$). The compact JSON specification \texttt{curve.json} records $164{,}275$ contiguous early knots from $9{,}600$ to $173{,}875$ and $6{,}714$ late knots from $173{,}875$ to $D/2 = 489{,}600$; intermediate uniform knots are recovered by exact integer linear interpolation (every divisibility remainder is checked to be zero).
+
+We do \emph{not} assume that $F$ is globally concave. Instead, \code{Tuned/Cert.lean} stores the $6{,}494$ vertices of the upper convex hull of $\{(j, H_j)\}$ and checks via integer cross-multiplication (\code{Tuned.Proof.bracketed}) that every effective knot lies on or below the chord connecting its bracketing hull vertices. Consequently, any affine line lying above all $6{,}494$ hull vertices dominates $F(y)$ for all $y \in [0,1]$. To avoid redundant verification across $182{,}797$ rectangles, all $38{,}417$ distinct support quadruples $(u, A, B, t)$ are deduplicated in \code{supportLedger}; every certificate entry must explicitly prove equality between the ledger quadruple it references and the quadruple required by its endpoints (\code{linked_support} in \code{Tuned/Sound.lean}).
+
+\subsection{Stage 2: Degree Entry and Two-Stage Affine Interpolation}
+
+For each strip $[i/D, (i+1)/D]$ ($9{,}600 \le i < D/2$), define the local increment
+\[
+  s_i := F(i/D) + (D - i)\bigl(F((i+1)/D) - F(i/D)\bigr).
+\]
+A strip certificate specifies a starting degree threshold $d_0 \in [0,1]$ (with $d_0 = 0$ on the $6{,}713$ late strips $i \ge 173{,}875$) and a contiguous chain of subintervals $[l_r, r_r]$ covering $[d_0, 1]$. For strips with $d_0 > 0$, \texttt{start\_sound} checks a truncated rational exponential series bound ensuring $-\log(1 - d_0) < s_i$, hence $d_0 < 1 - \exp(-s_i)$.
+
+On each subinterval $[l, r]$, a single upstream offer and color orientation are fixed, and legal row-blending weights $(m,n)$ with total weight $t = m + n > 0$ are assigned at both degree endpoints $d \in \{l, r\}$. Clearing denominators with $A = m a_1 + n a_2$, $C = m c_1 + n c_2$, $B = S b$, $E = S e$, $W_0 = S w$, and $U = S u$, the strict budget condition $\Delta(j/D) > 0$ at a corner $(j, d)$ is equivalent to the exact integer inequality
+\begin{equation}
+\label{eq:integer-corner}
+  1000 Z S \Bigl[(D - j)(A + E t) + j(C + B t)\Bigr]
+  \;<\; D (S + W_0 + U) H_j t.
+\end{equation}
+Checking \eqref{eq:integer-corner} and the strict density thresholds at the corners (\texttt{Tuned.Proof.passed}, \texttt{validOffers}, \texttt{ordered}) extends across the entire rectangle $[i/D, (i+1)/D] \times [l, r]$ by two consecutive affine interpolations: first along $d \in [l, r]$ at fixed strip endpoints (keeping the row-blending parameter inside $[0,1]$ and preserving strict feasibility and budget), and then along $x \in [i/D, (i+1)/D]$ at fixed $d$ (\texttt{Tuned/Fill.lean} and \texttt{Tuned/Close.lean}). Invoking upstream admissibility on the blended plan yields \texttt{Criterion}.
+
+\subsection{Stage 3: Minimal Counterexample and Cross-Strip Anchoring}
+
+Suppose for contradiction that \eqref{eq:induction-goal} fails for some $(k,\ell,W)$ with $n = k+\ell$ minimal and $\ell \le k$. If $102 \ell \le n$, \eqref{eq:entropy-tangent}--\eqref{eq:anchor-102} immediately bound $\log |W| \le n H(\ell/n) \le n F(\ell/n)$, contradicting $\log|W| > T + G(k,\ell)$ (\texttt{first\_segment\_new} and \texttt{first\_bound}).
+
+Otherwise $102 \ell > n$. For $n \ge D + 1 = 979{,}201$, the points $\ell/n$ and $(\ell-1)/(n-1)$ lie in the same or adjacent mesh strips. Even without global slope monotonicity of $F$, \texttt{slope\_selection} in \texttt{Tuned/Profile.lean} (using the exact boundary handoff \eqref{eq:slope-handoff} and adjacent-strip jump identities) produces a strip $j$ and an \texttt{Anchor} $\ell' \in \{\ell-1, \ell\}$ such that
+\begin{equation}
+\label{eq:anchor-check}
+  s_j \le G(k,\ell) - G(k,\ell-1),
+  \qquad
+  G_{\mathrm{lin},j}(k,\ell') + s_j(\ell-\ell') \le G(k,\ell).
+\end{equation}
+For every vertex $v \in W$, its blue neighborhood $N_B(v)$ avoids red $K_k$ and blue $K_{\ell-1}$. By minimality of $n$, $\log |N_B(v)| \le T + G(k,\ell-1) < \log |W| - s_j$, so $|N_B(v)| / |W| < \exp(-s_j)$. Since red and blue degree fractions sum to $1 - 1/|W|$, the clamped red density
+\[
+  d(v) := \max\bigl\{1 - \exp(-s_j),\, \deg_R(v)/|W|\bigr\}
+\]
+lies in the certified degree interval $[1 - \exp(-s_j), 1]$ and differs from $\deg_R(v)/|W|$ by at most $1/|W|$, which is absorbed by the strict density margin once $|W|$ is sufficiently large (\texttt{Tuned/Descent.lean}, \texttt{Tuned/Records.lean}).
+
+\subsection{Stage 4: Compact Open-Cover Pigeonhole and Abundance Contradiction}
+
+By strictness of \eqref{eq:feasibility-budget}, each $d \in [1-\exp(-s_j), 1]$ admits a fixed plan valid on an open neighborhood of $d$ with uniform budget slack $\delta > 0$ and density margin $\tau > 0$. Compactness extracts a finite subcover $S_j$ per strip; setting $f := 1/(|S_j| + 1) > 0$, pigeonhole yields at least $f |W|$ vertices of $W$ sharing one fixed plan (\texttt{Tuned/Cover.lean}).
+
+Running the upstream book-extension abundance inequality (\texttt{Plan.abundance}, wired through \texttt{Tuned/Initial.lean}) with uniform initial weights on these $\ge f|W|$ vertices and applying the induction controls \eqref{eq:linear-control} on the two color classes gives, for every fixed $\eta > 0$ and sufficiently large $n$,
+\begin{equation}
+\label{eq:abundance}
+  (1 + w + u)\log |W|
+  \;\le\; (1 + u) M + \bill(k,\ell) + \eta n - w \log f,
+\end{equation}
+where $\bill(k,\ell) = (a+e)k + (b+c)\ell$ (or the color-swapped analogue via \texttt{Record.swap}). Taking $\eta = \delta / 2$ and absorbing the $O(1)$ cross-strip anchor offset into $\delta n / 2$ for large $n$ produces $\bill(k,\ell) + \eta n - w\log f < (1+w+u) G(k,\ell)$. Substituting $M = \log|W| - G(k,\ell)$ into \eqref{eq:abundance} yields $w \log |W| < w G(k,\ell)$, contradicting $w > 0$ and $\log |W| > T + G(k,\ell)$. Because there are finitely many strips and finitely many subcover plans per strip, a single threshold $T$ closes the strong induction (\texttt{Tuned/Induction.lean}).
+
+\subsection{Stage 5: Diagonal Specialization and 16-Digit Rational Bracketing}
+
+Specializing to $k = \ell$ yields $G(k,k) = 2k F(1/2) = 1.092548494432196\,k$, so $\limsup_{k\to\infty} \Ram(k,k)^{1/k} \le \exp(1.092548494432196)$ (\code{Tuned/Diagonal.lean}). To convert this exponential into an explicit decimal base, \code{lean/Sharp.lean} evaluates a $36$-term rational logarithmic series bound via Mathlib's \texttt{Real.log\_div\_le\_}\allowbreak\texttt{sum\_range\_add} and its lower-bound counterpart, proving purely with standard axioms:
+\begin{equation}
+\label{eq:sharp-bracket}
+  2.9818636603802119 \;<\; \exp(1.092548494432196) \;<\; 2.9818636603802120.
+\end{equation}
+(Note that the left inequality in \eqref{eq:sharp-bracket} bounds only the exponential of our particular profile and implies no lower bound on $\Ram(k,k)$.) Combining the upper half of \eqref{eq:sharp-bracket} with \texttt{any\_base} yields $\Ram(k,k) < 2.9818636603802120^k$ eventually, and \texttt{GraphConclusion.lean} equates \texttt{Overlaps.ramseyNumber k k} with the least $m$ such that every \texttt{SimpleGraph (Fin m)} contains a $k$-clique or $k$-independent set, clearing the $10^{16}$ denominator to obtain \eqref{eq:main-integer} and \texttt{Tuned.final\_bound}.
+
+\section{Lean 4.35.0 Formalization and Independent Audits}
+\label{sec:verification}
+
+\subsection{Final Verified Statement and Axiom Footprint}
+
+The combined top-level theorem in \texttt{lean/FinalBound.lean} imports \texttt{SharpComplete} (which links \texttt{Complete} and \texttt{Sharp} against Grenfell v3's \texttt{Window.Final}) and proves:
+
+\begin{Verbatim}[fontsize=\footnotesize,frame=single,framesep=4pt]
+theorem Tuned.final_bound :
+    limsup (fun k : N => (ramseyNumber k k : R) ^ (1/(k:R))) atTop <= exp 1.092548494432196 /\
+    exp 1.092548494432196 < 2.981863660380212 /\
+    exists N : N, forall k : N, N <= k ->
+      (ramseyNumber k k : R) < (2.981863660380212:R)^k /\
+      exists r : N, IsLeast {m : N | forall G : SimpleGraph (Fin m),
+        (exists X, G.IsNClique k X) \/ (exists X, G.IsNIndepSet k X)} r /\
+        r * 10000000000000000 ^ k < 29818636603802120 ^ k
+\end{Verbatim}
+
+Running \texttt{\#print axioms Tuned.final\_bound} in Lean~4.35.0 (release commit \texttt{eb6cafb7290e}, full SHA in \Cref{sec:scope}) yields exactly eleven axioms, with zero \texttt{sorry} and zero unproved price hypotheses:
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+  \item \textbf{Three standard Lean axioms:} \code{propext}, \code{Classical.choice}, \code{Quot.sound}.
+  \item \textbf{Four upstream Grenfell v3 \texttt{native\_decide} checks:} \code{FineSolo.validated}, \code{Heat.Scalar.checked}, \code{Heat.Schedule.verified}, and \code{Peak.Proof.allCovered}.
+  \item \textbf{Four \texttt{tuned864} certificate \texttt{native\_decide} checks:} \code{Tuned.Proof.bracketed}, \code{Tuned.Proof.ordered}, \code{Tuned.Proof.passed}, and \code{Tuned.Proof.validOffers}.
+\end{itemize}
+
+\subsection{Module Architecture and End-to-End Build Integrity}
+
+\Cref{tab:modules} maps every module of the proof to its role. The modules under \code{Tuned/} are produced by \code{generate/generate.py} from Grenfell's revision~3 modules at the pinned commit and from our certificate. \code{Heat/Spans.lean} is Grenfell's file, unchanged. The remaining modules are in \code{lean/}. All $4{,}749$ upstream \texttt{RamseyLean} modules (commit \code{f1ae579423838533405f9c3c84d616667760427a}) were compiled from source on Linux x86\_64 in two reconciled batches ($866 + 3{,}883$), followed by all $46$ Grenfell v3 modules (commit \code{7d6658d7ac5511deeae0b3347d764a5555c1f050}) and all $20$ \texttt{tuned864} modules (including \code{Sharp}, \code{SharpComplete}, and \code{FinalBound}).
+
+During initial linking, an auxiliary conditional lemma in \code{Tuned/Diagonal.lean} collided in name with the unconditional theorem \code{Tuned.diagonal} exported by \code{Complete.lean}. Renaming the internal helper to \code{Tuned.diagonal_of_criterion} in \code{Tuned/Diagonal.lean} and updating its sole call site in \code{Tuned/Close.lean} (recorded verbatim in \code{audit/first-build/helper.diff}) resolved the collision without modifying any theorem statement, certificate entry, or axiom dependency. Every new module and \code{FinalBound} additionally passed \texttt{leanchecker -v} replay. A second build from the public repository, starting from fresh clones of both upstream projects, is described under Code and data availability at the end of the paper.
+
+\begin{table}[t]
+\centering
+\caption{Lean~4.35.0 module map for the \texttt{tuned864} formalization. Files under \code{Tuned/} are generated from Grenfell's revision~3 modules and our certificate.}
+\label{tab:modules}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+Lean Source File & Mathematical / Verification Role \\
+\midrule
+\code{Tuned/Profile.lean} & $960{,}003$-knot profile ($D=979{,}200$), $1/102$ anchor inequalities, \code{slope_selection}, \code{Anchor}. \\
+\code{Tuned/Offers.lean} & $537$ single-column offer records matching \code{Fine.Solo} by \code{rfl} (\code{same_singles}). \\
+\code{Tuned/Cert.lean} & $6{,}494$ upper convex hull vertices, \code{supportLedger} ($38{,}417$ quadruples), integer checkers. \\
+\code{Tuned/Book.lean} & Encoded strip/rectangle certificate ($1{,}470$ offers; $164{,}275$ early + $182{,}797$ late items) and the four certificate \texttt{native\_decide} lemmas. \\
+\code{Tuned/Sound.lean} & Soundness of hull clamping, \code{linked_support}, \code{start_sound}, integer-to-real lift. \\
+\code{Tuned/{Fill,Close}.lean} & Two-stage affine interpolation across $(d,x)$ rectangles producing \code{Criterion}. \\
+\code{Tuned/{Descent,Initial}.lean} & Degree clamping $d(v)$, uniform-weight abundance bound \eqref{eq:abundance}. \\
+\code{Tuned/{Cover,Records}.lean} & Compact open cover $S_j$, pigeonhole density $f$, color-swapped controls \eqref{eq:linear-control}. \\
+\code{Tuned/{Induction,Diagonal}.lean} & Strong induction on $k+\ell$, $1/102$ entropy base case, diagonal $\limsup$ and \code{any_base}. \\
+\code{lean/{Interface,Conditional}.lean} & Three-premise interface (\code{ListedPrices}, \code{SinglePrices}, \code{UpgradedPrices}). \\
+\code{lean/GraphConclusion.lean} & Equivalence of \code{Overlaps.ramseyNumber} with \code{IsLeast} on \code{SimpleGraph (Fin m)} and integer scaling. \\
+\code{lean/Complete.lean} & Imports \code{Window.Final}; discharges all three price premises with zero remaining hypotheses. \\
+\code{lean/Sharp{,Complete}.lean} & $36$-term rational log bracketing \eqref{eq:sharp-bracket} and unconditional \code{Tuned.sharp} ($29818636603802120^k$). \\
+\code{lean/FinalBound.lean} & Combined top-level theorem \code{Tuned.final_bound} unifying asymptotic, real, and graph-integer statements. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Independent Non-Lean Arithmetic Audits and Negative Controls}
+
+To guard against specification bugs in the certificate generator or hull reduction, four independent standard-library Python audits (all run without \texttt{-O}) and a negative mutation test were executed on the exact same certificate JSON files (\Cref{tab:audits}). Every check passes with exact rational arithmetic and strictly positive margins.
+
+\begin{table}[t]
+\centering
+\caption{Independent finite-arithmetic and negative-control audits for \texttt{tuned864}.}
+\label{tab:audits}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xrrl@{}}
+\toprule
+Audit / Receipt & Scope Checked & Knots / Offers & Corners & Min.\ Margin / Result \\
+\midrule
+\code{verify.py} (\code{h2.hull}) & Upper-hull exact rational audit & $341{,}979$ ($6{,}494$ hull) / $1{,}470$ & $1{,}388{,}288$ & $2.9996 \times 10^{-12}$ (PASS) \\
+\code{verify.py --full} (\code{h2.full}) & Hull-bypassing scan over all adaptive knots & $341{,}979$ (all) / $1{,}470$ & $1{,}388{,}288$ & $2.9996 \times 10^{-12}$ (PASS) \\
+\code{crosscheck.py} (\code{h2.cross}) & Direct check vs.\ raw Lean offer tables & $1{,}470$ raw offers & $1{,}388{,}288$ & $2.9996 \times 10^{-12}$ (PASS) \\
+\code{exact.py} (\code{h2.exact}) & Uniform grid matching Lean rounding & $960{,}003$ / $38{,}417$ supp. & $36{,}460{,}344$ & $2.9078 \times 10^{-12}$ (PASS) \\
+\code{bounds.py} (\code{h2.bounds}) & Exact Taylor series for $\exp(2F(1/2))$ & $2F(1/2)$ exact fraction & --- & $< 2.9818636603802120$ \\
+\code{RejectTuned.lean} & Negative mutation suite (base generator) & 1 valid + 10 corrupted & --- & Rejects 10/10 mutations \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+In addition, rerunning the four-stage C++17/NumPy search replay (\code{certificate/search/replay.sh}) from the seed profile reproduces both \code{curve.json} and \code{offers.json} byte-for-byte. Floating-point arithmetic is used exclusively during candidate search; all certified profile values, support intercepts, and corner inequalities are integers checked in exact arithmetic and inside Lean.
+
+\section{Scope, Trust Boundary, and Future Directions}
+\label{sec:scope}
+
+\paragraph{Explicit scope and non-claims.}
+\Cref{thm:main} is purely asymptotic: it proves the existence of a threshold $N$ without providing an explicit numerical value of $N$. We do not claim that \texttt{tuned864} is globally optimal over Grenfell's $1{,}923$-offer pool, nor do we claim independent human peer review of the upstream analytic lemmas imported from \cite{sukhatankar2026subthree} and \cite{grenfell2026pooling}.
+
+\paragraph{Trust boundary.}
+The formal verification trusts: (i) the official Lean~4.35.0 Linux x86\_64 release compiler and kernel (\code{eb6cafb7290e8bd5f2937522d8d804f58f02bafc}), (ii) the pinned Mathlib release (\code{56a005855ea17e0b0958f73ec801ae140b0a1679}) and its eight transitive packages, (iii) the three standard axioms (\code{propext}, \code{Classical.choice}, \code{Quot.sound}), and (iv) Lean's compiled evaluation path for the eight named \texttt{native\_decide} declarations (four upstream and four in \code{Tuned.Proof}). No mathematical premise about offer admissibility remains unproved.
+
+\paragraph{Future directions.}
+Three concrete technical improvements follow directly from this work. First, replacing the four \texttt{Tuned.Proof} (and four upstream) \texttt{native\_decide} calls by kernel-reducible reflection or chunked \texttt{decide} certificates would shrink the trust boundary to the three standard Lean axioms alone. Second, optimizing the entropy tangency point itself (not only the segment right endpoint $1/102$) and enriching the pooled offer pool with genuinely new book-extension inequalities could push the base further below $2.9818$. Third, breaking past the apparent $\approx 2.97$--$2.98$ plateau of current single-pass price schedules appears to require new structural bounds on higher-order common neighborhoods in hypothetical extremal colorings (for example, controlling moments $M_s = \sum_e \binom{t_e}{s}/\binom{n}{s}$ at $s = \lceil 1.57 k\rceil$, which would yield $C \le 2^{1.57} \approx 2.96905$).
+
+\section*{Code and data availability}
+\label{sec:availability}
+The certificate, its exact verifiers and search replay, the generator, this project's own Lean modules, the build scripts and the audit logs are available at \url{https://github.com/jackal092927/diagonal-ramsey-upper-bound}. The repository stores no upstream file. Its build script fetches the Swarm Math development~\cite{sukhatankar2026subthree} and Grenfell's revision~3~\cite{grenfell2026pooling} at the pinned commits and checks both against their published SHA-256 manifests. It then regenerates the fourteen modules that come from Grenfell's files, thirteen adapted and one unchanged, and checks every module against the digest of the source compiled in the first build. Finally it compiles Grenfell's modules and the proof and checks the axioms of \code{Tuned.final_bound}.
+The logs of the first build are in \code{audit/first-build}.
+
+\section*{AI disclosure}
+We used ChatGPT, Codex and Claude as auxiliary tools for literature search, brainstorming, the certificate search, writing the Lean generators and verification scripts, running the builds, and drafting and editing. The author determined the research direction, evaluated and revised all AI-assisted material, and takes full responsibility for the correctness, originality and final content of the paper, including every proof and reference.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: If you use this proof or certificate, please cite the paper.
+title: "Sharpening the Pooled-Price Diagonal Ramsey Upper Bound to 2.9818637^k with End-to-End Verification in Lean 4"
+type: software
+authors:
+  - family-names: Xin
+    given-names: Cheng
+repository-code: https://github.com/jackal092927/diagonal-ramsey-upper-bound
+license: MIT
+date-released: 2026-12-21
+abstract: >-
+  A Lean 4 proof that limsup R(k,k)^(1/k) <= exp(1.092548494432196) <
+  2.9818636603802120, with an exact rational certificate, its checkers and
+  a build script that fetches the upstream projects at pinned commits.
+keywords:
+  - Ramsey numbers
+  - Lean 4
+  - formal verification
+  - computer-assisted proof
+preferred-citation:
+  type: article
+  title: "Sharpening the Pooled-Price Diagonal Ramsey Upper Bound to 2.9818637^k with End-to-End Verification in Lean 4"
+  authors:
+    - family-names: Xin
+      given-names: Cheng
+  year: 2026
+  url: https://github.com/jackal092927/diagonal-ramsey-upper-bound/blob/main/paper/main.pdf

@@ -1,0 +1,5 @@
+Input records matched: 1470
+Knots: 341979 Support test vertices: 6494 Corners: 1388288
+Least normalized gap: 157823337876835004629/52614826631429600000000000000000 ~ 2.9995981737694986e-12
+Profile center: 273137123608049/500000000000000 Exponent: 273137123608049/250000000000000 Base ~ 2.981863660380212
+Verified the finite descent, conditional on the cited admissibility inputs.

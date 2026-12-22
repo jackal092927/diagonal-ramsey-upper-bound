@@ -1,0 +1,47 @@
+def Tuned.ListedPrices : Prop :=
+∀ {s : Subthree.Setting} (P : Subthree.Plan s), Subthree.Listed P → P.Admissible
+def Tuned.SinglePrices : Prop :=
+∀ a ∈ extendedOffers,
+  ∀ {s : Subthree.Setting} (P : Subthree.Plan s),
+    Subthree.Grid.Linked a.o s → ∀ {v : ℝ}, Subthree.Grid.Interpolates P a.z a.z v → P.Admissible
+def Tuned.UpgradedPrices : Prop :=
+∀ {s : Subthree.Setting} (P : Subthree.Plan s),
+  ∀ t ∈ Heat.Proof.upgraded,
+    Subthree.Grid.Linked t.o s → ∀ (v : ℝ), 0 ≤ v → v ≤ 1 → Subthree.Grid.Interpolates P t.lo t.hi v → P.Admissible
+def Overlaps.Forces : ℕ → ℕ → ℕ → Prop :=
+fun k l n => ∀ (G : SimpleGraph (Fin n)), (∃ X, G.IsNClique k X) ∨ ∃ X, G.IsNIndepSet l X
+def Overlaps.ramseyNumber : ℕ → ℕ → ℕ :=
+fun k l => Nat.find ⋯
+Tuned.diagonalFromPrices (listed : ListedPrices) (single : SinglePrices) (upgrades : UpgradedPrices) :
+  limsup (fun n => ↑(ramseyNumber n n) ^ (1 / ↑n)) atTop ≤ rexp 1.092548494432196 ∧
+    rexp 1.092548494432196 < 2.981864 ∧ ∃ N, ∀ (n : ℕ), N ≤ n → ↑(ramseyNumber n n) < 2.981864 ^ n
+Tuned.graphFromPrices (listed : ListedPrices) (single : SinglePrices) (upgrades : UpgradedPrices) :
+  ∃ N,
+    ∀ (k : ℕ),
+      N ≤ k →
+        ∃ r,
+          IsLeast {m | ∀ (G : SimpleGraph (Fin m)), (∃ X, G.IsNClique k X) ∨ ∃ X, G.IsNIndepSet k X} r ∧
+            r * 1000000 ^ k < 2981864 ^ k
+Tuned.requestedFromPrices (listed : ListedPrices) (single : SinglePrices) (upgrades : UpgradedPrices) :
+  ∃ N, ∀ (k : ℕ), N ≤ k → ramseyNumber k k * 1000000 ^ k < 2981923 ^ k
+'Tuned.diagonalFromPrices' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Tuned.Proof.bracketed._native.native_decide.ax_1_1,
+ Tuned.Proof.ordered._native.native_decide.ax_1_1,
+ Tuned.Proof.passed._native.native_decide.ax_1_1,
+ Tuned.Proof.validOffers._native.native_decide.ax_1_1]
+'Tuned.graphFromPrices' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Tuned.Proof.bracketed._native.native_decide.ax_1_1,
+ Tuned.Proof.ordered._native.native_decide.ax_1_1,
+ Tuned.Proof.passed._native.native_decide.ax_1_1,
+ Tuned.Proof.validOffers._native.native_decide.ax_1_1]
+'Tuned.requestedFromPrices' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Tuned.Proof.bracketed._native.native_decide.ax_1_1,
+ Tuned.Proof.ordered._native.native_decide.ax_1_1,
+ Tuned.Proof.passed._native.native_decide.ax_1_1,
+ Tuned.Proof.validOffers._native.native_decide.ax_1_1]

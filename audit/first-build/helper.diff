@@ -1,0 +1,22 @@
+--- original/Diagonal.lean
++++ corrected/Diagonal.lean
+@@ -76,7 +76,7 @@
+     (x := 0) fun _ => Real.rpow_nonneg (Nat.cast_nonneg _) _)
+     ⟨2.99,(h _ base_change).mono fun _ hx => hx.le⟩).mpr h
+ 
+-theorem diagonal (cover : Criterion) :
++theorem diagonal_of_criterion (cover : Criterion) :
+     ∃ N : ℕ, ∀ n : ℕ, N ≤ n → (ramseyNumber n n : ℝ) < (2.99:ℝ)^n ∧
+       ramseyNumber n n < 3^n := by
+   apply eventually_atTop.mp
+--- original/Close.lean
++++ corrected/Close.lean
+@@ -64,7 +64,7 @@
+     ∃ N : ℕ, ∀ n : ℕ, N ≤ n → (ramseyNumber n n : ℝ) < (2.99:ℝ)^n := by
+   rw [show (1.092548494432196:ℝ) = 2*0.546274247216098 by norm_num]
+   have h := criterion pay
+-  obtain ⟨N,hN⟩ := diagonal h
++  obtain ⟨N,hN⟩ := diagonal_of_criterion h
+   exact ⟨root_bound h,decimal,N,fun n hn => (hN n hn).1⟩
+ 
+ #print axioms Tuned.Proof.of_certificate

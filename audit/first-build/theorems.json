@@ -1,0 +1,45 @@
+{
+  "collected_utc": "2026-12-20T16:16:18Z",
+  "variants": [
+    {
+      "name": "ref",
+      "exponent": "1.092568330696266",
+      "conditional": "PASS (7 dependencies)",
+      "complete": "PASS (11 dependencies)"
+    },
+    {
+      "name": "best",
+      "exponent": "1.092551531849816",
+      "conditional": "PASS (7 dependencies)",
+      "complete": "PASS (11 dependencies)"
+    },
+    {
+      "name": "tuned865",
+      "exponent": "1.092548920787114",
+      "conditional": "PASS (7 dependencies)",
+      "complete": "PASS (11 dependencies)",
+      "sharp_strict_base": "2.9818649317127195",
+      "sharp": "PASS (11 dependencies)"
+    },
+    {
+      "name": "tuned864",
+      "exponent": "1.092548494432196",
+      "conditional": "PASS (7 dependencies)",
+      "complete": "PASS (11 dependencies)",
+      "sharp_strict_base": "2.9818636603802120",
+      "sharp": "PASS (11 dependencies)"
+    }
+  ],
+  "upstream_modules": 4749,
+  "upstream_batches": [
+    866,
+    3883
+  ],
+  "pooled_v3_modules": 46,
+  "final_theorem": "Tuned.final_bound",
+  "archive": {
+    "filename": "Ramsey-Upper-linux-x86_64.tar.zst",
+    "sha256": "59a32134dba7727cbd36aa2a7d5b8e5e520af24a7ba148ae10e66726546cc8a2",
+    "verified_utc": "2026-12-20T16:15:33.030153+00:00"
+  }
+}

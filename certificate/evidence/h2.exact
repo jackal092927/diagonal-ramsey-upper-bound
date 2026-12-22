@@ -1,0 +1,5 @@
+Original validRow and Design.ok pass 1470 offers, 2196 rows
+All 960003 expanded knots covered by 6494 hull vertices
+Overlaps.Cert.upper and strict slope pass on all early rows
+Lean-type transformed corners: 36460344 min normalized gap: 50596863271506271/17400275503671000000000000000 ~ 2.907819664167482e-12
+Distinct supports: 38417

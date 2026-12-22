@@ -1,0 +1,105 @@
+--- base/generate.py
++++ adapted/generate.py
+@@ -8,7 +8,7 @@
+ shutil.copyfile(V/'Heat/Spans.lean',out/'Heat/Spans.lean')
+ plan=json.loads((P/'offers.json').read_text())
+ F=json.loads((P/'curve.json').read_text())
+-Z=F['split'];N=3200*Z;first=32*Z;transition=F.get('raw',[568*Z])[0]
++Z=F['split'];N=3200*Z;first=N//102;transition=F.get('raw',[568*Z])[0]
+ S=10**12;R=10**15*Z;unit=R//S
+ Y=F['ordinates']
+ xs=F.get('raw',list(range(transition,N//2+1,Z)))
+--- base/tuned864/Tuned/Profile.lean
++++ adapted/tuned864/Tuned/Profile.lean
+@@ -74,12 +74,12 @@
+   ((k:ℝ)+l)*F i + offset i k l * (F (i+1)-F i)
+ 
+ def firstLine (k l : ℕ) :=
+-  ((k:ℝ)+l)*F 0 + (100:ℝ)*l*(F 9600-F 0)
++  ((k:ℝ)+l)*F 0 + (102:ℝ)*l*(F 9600-F 0)
+ 
+ def Track (k l : ℕ) (g : ℝ) :=
+-  (100*l ≤ k+l ∧ g = firstLine k l) ∨ ∃ i, core k l i ∧ g = line i k l
+-
+-lemma find_core {k l : ℕ} (hl : l ≤ k) (hn : 0 < k+l) (he : k+l ≤ 100*l) :
++  (102*l ≤ k+l ∧ g = firstLine k l) ∨ ∃ i, core k l i ∧ g = line i k l
++
++lemma find_core {k l : ℕ} (hl : l ≤ k) (hn : 0 < k+l) (he : k+l ≤ 102*l) :
+     ∃ i, core k l i := by
+   let i := min (979200*l/(k+l)) 489599
+   have ha : 9600 ≤ 979200*l/(k+l) := (Nat.le_div_iff_mul_le hn).mpr (by omega)
+@@ -96,7 +96,7 @@
+   · omega
+ 
+ lemma track_exists {k l : ℕ} (hl : l ≤ k) : ∃ g, Track k l g := by
+-  rcases le_or_gt (100*l) (k+l) with h|h
++  rcases le_or_gt (102*l) (k+l) with h|h
+   · exact ⟨_,.inl ⟨h,rfl⟩⟩
+   obtain ⟨i,hi⟩ := find_core hl (by omega) h.le
+   exact ⟨_,.inr ⟨i,hi,rfl⟩⟩
+@@ -152,7 +152,7 @@
+   rcases h with ⟨hl,rfl⟩|⟨i,h,rfl⟩
+   · have h0 := hab 0 (indices_iff.mpr (by omega))
+     have h4 := hab 9600 (indices_iff.mpr (by omega))
+-    have hs : 100*(l:ℝ) ≤ (k:ℝ)+l := by exact_mod_cast hl
++    have hs : 102*(l:ℝ) ≤ (k:ℝ)+l := by exact_mod_cast hl
+     unfold x at h0 h4
+     norm_num at h0 h4
+     unfold firstLine
+@@ -172,7 +172,7 @@
+ lemma Track.nn {k l : ℕ} {g : ℝ} (h : Track k l g) : 0 ≤ g := by
+   have hf (j : ℕ) : 0 ≤ F j := by unfold F initial height; split <;> positivity
+   rcases h with ⟨hl,rfl⟩|⟨i,h,rfl⟩
+-  · have hs : 100*(l:ℝ) ≤ (k:ℝ)+l := by exact_mod_cast hl
++  · have hs : 102*(l:ℝ) ≤ (k:ℝ)+l := by exact_mod_cast hl
+     unfold firstLine
+     linarith only [mul_nonneg (sub_nonneg.mpr hs) (hf 0),mul_nonneg (Nat.cast_nonneg l) (hf 9600)]
+   · unfold line
+@@ -206,11 +206,11 @@
+   norm_num [Finset.sum_range_succ] at h t
+   linarith only [h,t]
+ 
+-lemma first_segment_new {x : ℝ} (hx : 0 ≤ x) (hu : x ≤ 1/100) :
+-    binary x < mix initial (height 9600) (100*x) := by
++lemma first_segment_new {x : ℝ} (hx : 0 ≤ x) (hu : x ≤ 1/102) :
++    binary x < mix initial (height 9600) (102*x) := by
+   have he : height 9600 = (16860762330822810:ℝ)/306000000000000000 := by rfl
+   have h1 : log (100/99) < initial := by unfold initial; linarith only [log99]
+-  have h2 : (1/100)*log 100 + (99/100)*log (100/99) < height 9600 := by
++  have h2 : (1/102)*log 100 + (101/102)*log (100/99) < height 9600 := by
+     rw [he]
+     linarith only [log99,log100_tight]
+   have h := binary_tangent hx (show x ≤ 1 by linarith)
+@@ -218,8 +218,8 @@
+   rcases hx.eq_or_lt with h0|h0
+   · rw [← h0] at h ⊢
+     linarith only [h,h1]
+-  have h3 := mul_le_mul_of_nonneg_left h1.le (show 0 ≤ 1-100*x by linarith)
+-  have h4 := mul_lt_mul_of_pos_left h2 (show 0 < 100*x by positivity)
++  have h3 := mul_le_mul_of_nonneg_left h1.le (show 0 ≤ 1-102*x by linarith)
++  have h4 := mul_lt_mul_of_pos_left h2 (show 0 < 102*x by positivity)
+   linarith only [h,h3,h4]
+ 
+ structure Anchor (k l i : ℕ) (g : ℝ) : Prop where
+--- base/tuned864/Tuned/Induction.lean
++++ adapted/tuned864/Tuned/Induction.lean
+@@ -22,7 +22,7 @@
+   {k l i : ℕ} {g T : ℝ}
+ 
+ omit [Fintype V] in
+-lemma first_bound (h : C.Bad W k l) (hw : W.Nonempty) (hlo : 100*l ≤ k+l) :
++lemma first_bound (h : C.Bad W k l) (hw : W.Nonempty) (hlo : 102*l ≤ k+l) :
+     log W.card < firstLine k l := by
+   have hk : 0 < (k:ℝ) := by exact_mod_cast h.1.pos
+   have hn : 0 < (k:ℝ)+l := by positivity
+@@ -30,8 +30,8 @@
+   have he := Real.log_le_log hw'
+     ((le_add_of_nonneg_right zero_le_one).trans (entropy_bound h))
+   rw [log_exp] at he
+-  have hs : 100*(l:ℝ) ≤ (k:ℝ)+l := by exact_mod_cast hlo
+-  have ht : (l:ℝ)/((k:ℝ)+l) ≤ 1/100 := (div_le_iff₀ hn).mpr (by linarith)
++  have hs : 102*(l:ℝ) ≤ (k:ℝ)+l := by exact_mod_cast hlo
++  have ht : (l:ℝ)/((k:ℝ)+l) ≤ 1/102 := (div_le_iff₀ hn).mpr (by linarith)
+   apply he.trans_lt
+   apply (mul_lt_mul_of_pos_left (first_segment_new (by positivity) ht) hn).trans_eq
+   rw [firstLine,F_zero,F_knot (by decide : 9600 ≤ 9600) (by decide)]

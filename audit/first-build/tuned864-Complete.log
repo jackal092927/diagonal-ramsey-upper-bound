@@ -1,0 +1,56 @@
+Tuned.diagonal :
+  limsup (fun n => ↑(ramseyNumber n n) ^ (1 / ↑n)) atTop ≤ rexp 1.092548494432196 ∧
+    rexp 1.092548494432196 < 2.981864 ∧ ∃ N, ∀ (n : ℕ), N ≤ n → ↑(ramseyNumber n n) < 2.981864 ^ n
+Tuned.exact_graph :
+  ∃ N,
+    ∀ (k : ℕ),
+      N ≤ k →
+        ∃ r,
+          IsLeast {m | ∀ (G : SimpleGraph (Fin m)), (∃ X, G.IsNClique k X) ∨ ∃ X, G.IsNIndepSet k X} r ∧
+            r * 1000000 ^ k < 2981864 ^ k
+Tuned.requested : ∃ N, ∀ (k : ℕ), N ≤ k → ramseyNumber k k * 1000000 ^ k < 2981923 ^ k
+'Tuned.same_singles' does not depend on any axioms
+'Tuned.allListed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Tuned.allSingles' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ FineSolo.validated._native.native_decide.ax_1_1]
+'Tuned.allUpgrades' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Heat.Scalar.checked._native.native_decide.ax_1_1,
+ Heat.Schedule.verified._native.native_decide.ax_1_1,
+ Peak.Proof.allCovered._native.native_decide.ax_1_1]
+'Tuned.diagonal' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ FineSolo.validated._native.native_decide.ax_1_1,
+ Heat.Scalar.checked._native.native_decide.ax_1_1,
+ Heat.Schedule.verified._native.native_decide.ax_1_1,
+ Peak.Proof.allCovered._native.native_decide.ax_1_1,
+ Tuned.Proof.bracketed._native.native_decide.ax_1_1,
+ Tuned.Proof.ordered._native.native_decide.ax_1_1,
+ Tuned.Proof.passed._native.native_decide.ax_1_1,
+ Tuned.Proof.validOffers._native.native_decide.ax_1_1]
+'Tuned.exact_graph' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ FineSolo.validated._native.native_decide.ax_1_1,
+ Heat.Scalar.checked._native.native_decide.ax_1_1,
+ Heat.Schedule.verified._native.native_decide.ax_1_1,
+ Peak.Proof.allCovered._native.native_decide.ax_1_1,
+ Tuned.Proof.bracketed._native.native_decide.ax_1_1,
+ Tuned.Proof.ordered._native.native_decide.ax_1_1,
+ Tuned.Proof.passed._native.native_decide.ax_1_1,
+ Tuned.Proof.validOffers._native.native_decide.ax_1_1]
+'Tuned.requested' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ FineSolo.validated._native.native_decide.ax_1_1,
+ Heat.Scalar.checked._native.native_decide.ax_1_1,
+ Heat.Schedule.verified._native.native_decide.ax_1_1,
+ Peak.Proof.allCovered._native.native_decide.ax_1_1,
+ Tuned.Proof.bracketed._native.native_decide.ax_1_1,
+ Tuned.Proof.ordered._native.native_decide.ax_1_1,
+ Tuned.Proof.passed._native.native_decide.ax_1_1,
+ Tuned.Proof.validOffers._native.native_decide.ax_1_1]
